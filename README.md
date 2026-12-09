@@ -1,0 +1,212 @@
+# NEXUS
+
+**Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
+
+NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
+separate approval, executes the action, verifies health, and records the outcome. Version 0.2
+is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
+access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
+
+**Two working scenarios:** synthetic order-service memory pressure and a controlled inventory
+dependency outage. The order API really calls a separate inventory API over local HTTP. NEXUS
+correlates order failures with direct dependency probes, typed telemetry, boot/fault IDs, and logs,
+then chooses the matching approved runbook. Overlapping faults and arbitrary unreachable dependencies
+stay in manual review. Recovery requires three healthy samples from consistent service instances.
+
+The memory gauge is simulated. This does not exhaust host memory, diagnose a real memory leak,
+restart Docker, or claim production-scale autonomy. Detection and diagnosis run automatically;
+execution remains approval-gated. No LLM is required. Exportable event traces and an offline workflow
+checker complement GENESIS; no integration with the user's earlier GENESIS code is claimed.
+
+## Quick start: Python
+
+Requires Python 3.11+ and three free loopback ports: 8000, 8001, and 8002. Run from this repository:
+
+```sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-dev.txt
+python scripts/init_env.py
+python scripts/local.py
+```
+
+Leave that terminal running. In a second terminal, from the repository:
+
+```sh
+source .venv/bin/activate
+python scripts/demo.py
+python scripts/demo.py --scenario dependency-outage
+```
+
+The demo deliberately exercises the policy gates and writes a timestamped evidence report to
+`reports/demo-<incident-id>.json`. Reports contain measured durations, the incident, recovery samples,
+and ordered audit events, without credentials. Timings describe a single synthetic local run, not an
+SLA, production MTTR, or statistically meaningful benchmark. Reports and runtime data are ignored by Git.
+
+- [NEXUS API explorer](http://127.0.0.1:8000/docs)
+- [Controller metrics](http://127.0.0.1:8000/metrics)
+- [Demo orders](http://127.0.0.1:8001/orders)
+- [Demo metrics](http://127.0.0.1:8001/metrics)
+- [Inventory stock](http://127.0.0.1:8002/stock)
+- [Inventory metrics](http://127.0.0.1:8002/metrics)
+
+`init_env.py` generates three separate random credentials in `.env` with restrictive file permissions.
+Existing values in your shell override the file. Use `X-Nexus-Token` with the operator or approver
+credential in the API explorer, and `X-Demo-Token` for demo control endpoints. Never commit `.env`.
+The launcher uses one worker per service; do not add `--workers` or hot reload to this MVP.
+It waits for inventory readiness before starting orders, then starts the controller. Optional
+`NEXUS_PORT`, `DEMO_PORT`, and `INVENTORY_PORT` settings select distinct loopback ports for Python mode;
+Compose uses the fixed published defaults. An older generated `.env` continues to work: the inventory
+URL defaults to loopback port 8002. Existing history remains readable.
+
+## Isolated smoke test and repeatable measurements
+
+This command starts its own three-service lab with temporary credentials, a temporary database, and
+available loopback ports, runs both scenarios, and shuts down the owned processes. It leaves your
+ordinary `.env` and database unchanged. No Docker or existing running services are needed:
+
+```sh
+python scripts/smoke.py
+# Also measure a healthy baseline and three extra trials per scenario:
+python scripts/smoke.py --benchmark-trials 3
+```
+
+Reports and service logs are saved under `reports/smoke-<run-id>/`. To benchmark an already running
+lab, use `python scripts/benchmark.py --trials 3`. Every summary retains the raw trials, sample counts,
+min/median/mean/max and nearest-rank p95, runbook selections, and policy checks. Approval request time
+is measured separately from execution/verification; scripted approval contains no human decision delay.
+A six-second healthy baseline reports its probe count and any new incidents. Small local trial sets
+do not establish production diagnostic accuracy, an MTTR improvement, or an SLA.
+
+## Quick start: Docker Compose
+
+Requires a running Docker Engine with Compose v2. The same Python demo client can drive the containers.
+
+```sh
+python3 scripts/init_env.py
+docker compose up --build -d --wait
+# In a Python environment with requirements.txt installed:
+python scripts/demo.py
+python scripts/demo.py --scenario dependency-outage
+docker compose logs nexus demo inventory
+docker compose down
+```
+
+Compose binds published ports to `127.0.0.1`, uses an internal network, drops container capabilities,
+runs as a non-root user, and persists SQLite in a named volume. It does not mount the Docker socket
+or host directories. Compose is mock-only for ITSM. The demo process readiness check intentionally
+stays healthy during injected application failures so the incident can be observed.
+
+`docker compose down` keeps the audit volume. **Only to discard this local laboratory history**, use
+`docker compose down --volumes`. For Python mode, stop the launcher with Ctrl+C; history remains in
+`data/nexus.db`. Keep data if you need the audit. Stop services before manually resetting any data.
+
+## End-to-end flow
+
+1. The background monitor samples order-service health/orders/telemetry and inventory health/stock/telemetry every
+   two seconds. Two consecutive failures open one incident for `demo-orders`.
+2. Consistent matching evidence creates a plan bound to the fault ID and both services' boot IDs.
+   Unknown or overlapping failures receive `manual_review` with no executable plan.
+3. Mock ServiceNow creates a durable mock ticket reference attached to the incident.
+4. The operator previews the plan. `dry_run` defaults to `true`; preview performs no recovery action.
+5. A distinct approver credential approves that exact plan. Approval lasts five minutes.
+6. The operator explicitly requests `dry_run: false`. NEXUS rechecks fresh evidence, consumes the
+   approval, records execution intent and policy, and invokes only the plan's allowlisted action.
+7. Three healthy samples verify recovery. The audit records verification and an ITSM recovery note.
+   Failed actions or verification remain failed; duplicate execution cannot repeat a resolved action.
+   A restart during execution cannot be attributed to approved recovery; later stable recovery is
+   recorded separately as `external_recovery`.
+
+The demo script performs both local roles so the scenario is reproducible. These credentials model
+role separation; this is not enterprise identity management or proof of two independent humans.
+
+## API map
+
+| Endpoint | Credential | Purpose |
+| --- | --- | --- |
+| `GET /health` | None | Controller liveness, not target service health |
+| `GET /metrics` | None | Aggregate Prometheus text counters, no incident details |
+| `GET /api/incidents` | Operator or approver | Incident history |
+| `GET /api/incidents/{id}` | Operator or approver | Evidence, plan, approval, verification |
+| `GET /api/incidents/{id}/trace` | Operator or approver | Versioned incident/event export |
+| `GET /api/incidents/{id}/verification` | Operator or approver | Audit workflow consistency checks |
+| `GET /api/audit?incident_id={id}` | Operator or approver | Ordered audit events |
+| `POST /api/scan` | Operator | Manual additional observation |
+| `POST /api/incidents/{id}/approve` | Approver | Body: `{"plan_id":"..."}` |
+| `POST /api/incidents/{id}/remediate` | Operator | Body below |
+
+Incident history accepts `limit` (default 100, maximum 500) and `offset` (default 0), newest first.
+Audit reads accept the same parameters with a default limit of 200 and increasing event sequence.
+Both return JSON arrays; advance the offset until the page is empty. A full per-incident trace is
+exported separately so pagination does not remove verification evidence. Metrics use database
+aggregates rather than deserializing the history.
+
+```json
+{"plan_id": "<current plan id>", "action": "restore_demo_memory", "dry_run": true}
+```
+
+Use `dry_run: false` only after approval. HTTP 401 means invalid credential, 403 means wrong role,
+409 means policy or current-state conflict, and 422 means invalid input. Execution returns HTTP 200
+with an incident outcome; clients must inspect `incident.status` to distinguish `resolved` from
+`failed`. Demo controls: `POST :8001/faults/memory-pressure`, `GET :8001/telemetry`, and the private
+runbook target `POST :8001/admin/restore-memory`, all requiring the demo credential.
+Inventory controls use the same local demo credential on port 8002:
+`POST /faults/dependency-outage`, `GET /telemetry`, and `POST /admin/restore-availability`.
+The two allowed actions are `restore_demo_memory` on `demo-orders` and
+`restore_inventory_availability` on `demo-inventory`; they cannot be substituted for each other.
+
+## Export and check workflow evidence
+
+The trace endpoint returns `nexus.trace.v1` with the incident and ordered events. To check a current
+demo report offline:
+
+```sh
+python scripts/verify_trace.py reports/demo-<incident-id>.json
+```
+
+The checker detects missing/reused/expired approvals, action or role mismatches, missing recovery
+evidence, insufficient or unhealthy samples, and inconsistent service instances. `valid: true`
+means the recorded workflow is consistent, including an incident still awaiting approval; inspect
+`incident_status` to determine whether it recovered. This is application evidence checking, not
+cryptographic integrity or a formal proof. See [trace contract](docs/TRACES.md).
+
+## Tests and quality checks
+
+```sh
+python -m pytest -q
+python -m ruff check .
+python -m ruff format --check .
+```
+
+The test suite drives the actual FastAPI handlers through an in-process HTTP transport and includes
+incident correlation, unknown failures, role restrictions, approval expiry, stale faults, boot changes,
+concurrent execution, interrupted execution, SQLite persistence, failed verification, and an isolated
+ServiceNow HTTP contract test. `scripts/demo.py` separately exercises real sockets and the automatic
+background detector. CI also runs `scripts/smoke.py` and uploads its evidence. GitHub Actions is
+configured for Python 3.11 and 3.13; remote CI results must be
+observed after publishing rather than assumed. See [validation](docs/VALIDATION.md) for actual local results.
+
+## Optional ServiceNow sandbox adapter
+
+Mock mode is the default and makes **no ServiceNow network calls**. The optional Table API adapter
+supports incident creation and recovery work notes; it does not claim licensed ITOM/CMDB integration
+or set ServiceNow incident resolution fields. See [adapter setup](docs/SERVICENOW.md). Real adapter
+calls require explicit sandbox configuration and are not needed for the MVP demo.
+
+## Repository guide and scope
+
+- [`nexus/`](nexus/): controller API, deterministic engine, SQLite audit, demo client, ITSM adapters.
+- [`demo_service/`](demo_service/): order API, inventory dependency, and constrained fault controls.
+- [`scripts/`](scripts/): credential generation, local launcher, smoke test, benchmarks, trace checker.
+- [`tests/`](tests/): isolated tests; no external infrastructure required.
+- [Architecture and state model](docs/ARCHITECTURE.md)
+- [Safety boundaries and limitations](docs/SAFETY.md)
+- [Next increments and skills demonstrated](docs/ROADMAP.md)
+
+This release has two demo services, two fault families, two runbooks, a single controller worker, and lightweight
+metrics. It does not yet include Kubernetes, Terraform, Azure, Grafana, distributed workers, OPA,
+enterprise SSO, or an LLM agent. Those are future increments with distinct validation needs.
+
+References used for implementation: [FastAPI testing](https://fastapi.tiangolo.com/tutorial/testing/),
+[Docker Compose readiness ordering](https://docs.docker.com/compose/how-tos/startup-order/), and
+[ServiceNow Table API](https://www.servicenow.com/docs/r/api-reference/rest-apis/c_TableAPI.html).

@@ -1,0 +1,294 @@
+{
+  "run_at": "2026-12-09T03:09:13.838616+00:00",
+  "scope": "single local synthetic incident, real HTTP, mock ServiceNow",
+  "measurements": {
+    "injection_to_observed_incident_seconds": 2.9136,
+    "execution_request_to_verified_response_seconds": 0.6609,
+    "verified_samples": 3
+  },
+  "checks": {
+    "unapproved_execution_blocked": true,
+    "dry_run_unchanged": true,
+    "duplicate_execution_blocked": true,
+    "orders_healthy_after_recovery": true
+  },
+  "incident": {
+    "id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+    "service": "demo-orders",
+    "status": "resolved",
+    "created_at": "2026-12-09T03:09:13.124911+00:00",
+    "resolved_at": "2026-12-09T03:09:13.829851+00:00",
+    "diagnosis": "Synthetic memory pressure in demo-orders: repeated health and order HTTP 503, memory >=90%, active fault identifier, and allocation-guard log agree. This identifies the injected demo fault; it is not a real memory-leak diagnosis.",
+    "evidence": [
+      {
+        "observed_at": "2026-12-09T03:09:11.109852+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+          "fault": "memory_pressure",
+          "memory_percent": 96.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T03:09:13.124652+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+          "fault": "memory_pressure",
+          "memory_percent": 96.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure"
+          ]
+        },
+        "errors": []
+      }
+    ],
+    "plan": {
+      "id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+      "action": "restore_demo_memory",
+      "target": "demo-orders",
+      "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+      "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+      "description": "Clear the injected memory-pressure flag in the isolated demo service"
+    },
+    "approval": null,
+    "verification": [
+      {
+        "observed_at": "2026-12-09T03:09:13.410510+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T03:09:13.620481+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T03:09:13.829795+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "errors": []
+      }
+    ],
+    "ticket": {
+      "mode": "mock",
+      "number": "MOCK-a7280cbd",
+      "sys_id": "a7280cbd-ca9e-452b-869c-81d1c020b076"
+    },
+    "ticket_error": null,
+    "recovery_kind": "approved_remediation"
+  },
+  "audit": [
+    {
+      "seq": 10,
+      "at": "2026-12-09T03:09:13.125263+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "monitor",
+      "event": "incident_detected",
+      "detail": {
+        "known_fault": true,
+        "plan": {
+          "id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "evidence": [
+          {
+            "observed_at": "2026-12-09T03:09:11.109852+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+              "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+              "fault": "memory_pressure",
+              "memory_percent": 96.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure"
+              ]
+            },
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T03:09:13.124652+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+              "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+              "fault": "memory_pressure",
+              "memory_percent": 96.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure"
+              ]
+            },
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T03:09:13.128495+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "itsm",
+      "event": "ticket_created",
+      "detail": {
+        "mode": "mock"
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T03:09:13.157845+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "A separate approver must approve this exact plan"
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T03:09:13.164025+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "local-operator",
+      "event": "dry_run",
+      "detail": {
+        "plan_id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+        "action": "restore_demo_memory"
+      }
+    },
+    {
+      "seq": 14,
+      "at": "2026-12-09T03:09:13.170767+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "local-approver",
+      "event": "plan_approved",
+      "detail": {
+        "plan_id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+        "plan": {
+          "id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+          "approved_at": "2026-12-09T03:09:13.170695+00:00"
+        }
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T03:09:13.175444+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "local-operator",
+      "event": "remediation_started",
+      "detail": {
+        "action": "restore_demo_memory",
+        "plan": {
+          "id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "d1bad480-e0d3-48a1-bb14-0a387bce7e41",
+          "boot_id": "ef29a15e-9c51-4010-a8bf-71a1fb8033fc",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "6aa390f5-c224-4dac-bfbc-079b5656f902",
+          "approved_at": "2026-12-09T03:09:13.170695+00:00"
+        }
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T03:09:13.829990+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "verifier",
+      "event": "recovery_verified",
+      "detail": {
+        "kind": "approved_remediation"
+      }
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-09T03:09:13.830820+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "itsm",
+      "event": "ticket_recovery_noted",
+      "detail": {
+        "mode": "mock"
+      }
+    },
+    {
+      "seq": 18,
+      "at": "2026-12-09T03:09:13.834968+00:00",
+      "incident_id": "a7280cbd-ca9e-452b-869c-81d1c020b076",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "Unknown, stale, or completed plan"
+      }
+    }
+  ]
+}

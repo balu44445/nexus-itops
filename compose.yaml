@@ -1,0 +1,79 @@
+name: nexus-local
+services:
+  inventory:
+    build: .
+    command: ["python", "-m", "uvicorn", "demo_service.inventory:app", "--host", "0.0.0.0", "--port", "8002"]
+    environment:
+      DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:?Run python scripts/init_env.py first}
+    ports:
+      - "127.0.0.1:8002:8002"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8002/metrics', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [lab]
+
+  demo:
+    build: .
+    command: ["python", "-m", "uvicorn", "demo_service.app:app", "--host", "0.0.0.0", "--port", "8001"]
+    environment:
+      DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:?Run python scripts/init_env.py first}
+      INVENTORY_URL: http://inventory:8002
+    ports:
+      - "127.0.0.1:8001:8001"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      inventory:
+        condition: service_healthy
+    healthcheck:
+      # Telemetry remains available during an injected incident; this checks process readiness.
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8001/metrics', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [lab]
+
+  nexus:
+    build: .
+    environment:
+      NEXUS_OPERATOR_TOKEN: ${NEXUS_OPERATOR_TOKEN:?Run python scripts/init_env.py first}
+      NEXUS_APPROVER_TOKEN: ${NEXUS_APPROVER_TOKEN:?Run python scripts/init_env.py first}
+      DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:?Run python scripts/init_env.py first}
+      DEMO_URL: http://demo:8001
+      INVENTORY_URL: http://inventory:8002
+      NEXUS_DB_PATH: /app/data/nexus.db
+      NEXUS_POLL_SECONDS: ${NEXUS_POLL_SECONDS:-2}
+      NEXUS_MONITOR_ENABLED: "true"
+      # Compose is deliberately mock-only; use the Python launcher for an opt-in PDI adapter.
+      SERVICENOW_MODE: mock
+    ports:
+      - "127.0.0.1:8000:8000"
+    volumes:
+      - nexus-data:/app/data
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    security_opt: [no-new-privileges:true]
+    depends_on:
+      demo:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    networks: [lab]
+
+volumes:
+  nexus-data:
+networks:
+  lab:
+    internal: true

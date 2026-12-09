@@ -1,0 +1,162 @@
+import asyncio
+import secrets
+from contextlib import asynccontextmanager, suppress
+
+import httpx
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi.responses import JSONResponse, PlainTextResponse
+
+from nexus.config import Settings
+from nexus.demo_client import DemoClient
+from nexus.engine import Engine, PolicyError
+from nexus.itsm import adapter_from_env
+from nexus.models import ApproveRequest, RemediateRequest
+from nexus.store import Store
+from nexus.trace import check_trace, envelope
+
+
+def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAPI:
+    @asynccontextmanager
+    async def lifespan(app):
+        config = settings or Settings.from_env()
+        store = Store(config.db_path)
+        adapter = itsm or adapter_from_env()
+        client = httpx.AsyncClient(
+            base_url=config.demo_url,
+            timeout=2,
+            trust_env=False,
+            follow_redirects=False,
+        )
+        inventory_client = httpx.AsyncClient(
+            base_url=config.inventory_url,
+            timeout=2,
+            trust_env=False,
+            follow_redirects=False,
+        )
+        engine = Engine(
+            config,
+            store,
+            demo or DemoClient(client, config.demo_token, inventory_client),
+            adapter,
+        )
+        app.state.engine, app.state.settings = engine, config
+
+        async def monitor():
+            while True:
+                try:
+                    await engine.scan()
+                except Exception as exc:
+                    engine.monitor_errors += 1
+                    store.event(None, "monitor", "monitor_error", {"error": type(exc).__name__})
+                await asyncio.sleep(config.poll_seconds)
+
+        task = asyncio.create_task(monitor()) if config.monitor_enabled else None
+        try:
+            yield
+        finally:
+            if task:
+                task.cancel()
+                with suppress(asyncio.CancelledError):
+                    await task
+            await client.aclose()
+            await inventory_client.aclose()
+            if hasattr(adapter, "close"):
+                await adapter.close()
+            store.close()
+
+    app = FastAPI(title="NEXUS — Local IT Operations MVP", version="0.2.0", lifespan=lifespan)
+
+    @app.exception_handler(PolicyError)
+    async def policy_error(request: Request, exc: PolicyError):
+        return JSONResponse({"detail": str(exc)}, status_code=exc.status)
+
+    async def principal(x_nexus_token: str = Header(default="")) -> str:
+        config = app.state.settings
+        if secrets.compare_digest(x_nexus_token, config.operator_token):
+            return "local-operator"
+        if secrets.compare_digest(x_nexus_token, config.approver_token):
+            return "local-approver"
+        app.state.engine.store.event(None, "anonymous", "authentication_denied")
+        raise HTTPException(401, "Invalid NEXUS token")
+
+    def require(role):
+        async def check(actor: str = Depends(principal)):
+            if actor != role:
+                app.state.engine.store.event(
+                    None, actor, "authorization_denied", {"required": role}
+                )
+                raise HTTPException(403, f"Requires {role}")
+            return actor
+
+        return check
+
+    @app.get("/health")
+    async def health():
+        return {"status": "ok", "mode": "local-demo"}
+
+    @app.get("/metrics", response_class=PlainTextResponse)
+    async def metrics():
+        engine = app.state.engine
+        counts = engine.store.metrics()
+        counts["nexus_monitor_errors_total"] = engine.monitor_errors
+        return "".join(f"# TYPE {name} counter\n{name} {value}\n" for name, value in counts.items())
+
+    @app.get("/api/incidents", dependencies=[Depends(principal)])
+    async def incidents(
+        limit: int = Query(default=100, ge=1, le=500),
+        offset: int = Query(default=0, ge=0, le=2_147_483_647),
+    ):
+        return app.state.engine.store.list(limit=limit, offset=offset)
+
+    @app.get("/api/incidents/{incident_id}", dependencies=[Depends(principal)])
+    async def incident(incident_id: str):
+        return app.state.engine.get(incident_id)
+
+    @app.get("/api/audit", dependencies=[Depends(principal)])
+    async def audit(
+        incident_id: str | None = Query(default=None),
+        limit: int = Query(default=200, ge=1, le=500),
+        offset: int = Query(default=0, ge=0, le=2_147_483_647),
+    ):
+        return app.state.engine.store.audit(incident_id, limit=limit, offset=offset)
+
+    @app.post("/api/scan")
+    async def scan(actor: str = Depends(require("local-operator"))):
+        return {"incident": await app.state.engine.scan(actor)}
+
+    @app.get("/api/incidents/{incident_id}/trace", dependencies=[Depends(principal)])
+    async def trace(incident_id: str):
+        engine = app.state.engine
+        return envelope(engine.get(incident_id), engine.store.audit(incident_id))
+
+    @app.get("/api/incidents/{incident_id}/verification", dependencies=[Depends(principal)])
+    async def verification(incident_id: str):
+        engine = app.state.engine
+        return check_trace(envelope(engine.get(incident_id), engine.store.audit(incident_id)))
+
+    @app.post("/api/incidents/{incident_id}/approve")
+    async def approve(
+        incident_id: str,
+        body: ApproveRequest,
+        actor: str = Depends(require("local-approver")),
+    ):
+        return await app.state.engine.approve(incident_id, body.plan_id, actor)
+
+    @app.post("/api/incidents/{incident_id}/remediate")
+    async def remediate(
+        incident_id: str,
+        body: RemediateRequest,
+        actor: str = Depends(require("local-operator")),
+    ):
+        return await app.state.engine.remediate(
+            incident_id,
+            body.plan_id,
+            body.action,
+            body.dry_run,
+            actor,
+        )
+
+    return app
+
+
+app = create_app()

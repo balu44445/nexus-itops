@@ -1,0 +1,62 @@
+# Incremental delivery and portfolio evidence
+
+## Increment 1: local recovery loop
+
+Implemented: a synthetic incident, deterministic evidence correlation, constrained recovery plan,
+approval/dry-run, verification, SQLite audit, lightweight metrics, mock ITSM and optional REST adapter,
+tests, local launcher, Compose configuration, and a reproducible measurement script.
+
+See `VALIDATION.md` for exactly which checks were run. Configuration and test coverage are not proof
+that Docker, live ServiceNow, remote CI, or production workloads have been validated.
+
+## Increment 2: dependency recovery, measurement, and exportable evidence
+
+Implemented: a separate local inventory API, real order-to-inventory HTTP calls, independent
+dependency probes, a second fixed runbook, mixed/unknown-fault manual review, and approvals bound
+to both service instances. Recovery samples must remain healthy on consistent instances.
+
+An isolated smoke runner now starts and cleans up its own lab. The benchmark runner records healthy
+baselines, repeated trials, counts and latency distributions, and retains raw data. CI runs both
+scenario demos and uploads evidence. Versioned traces and an offline consistency checker expose
+approval-before-execution and verification-before-resolution evidence without claiming a GENESIS
+integration or formal proof. See `VALIDATION.md` for observed tests and measured local results.
+
+History APIs now have validated pagination, while metrics use SQL aggregates instead of loading
+all incident/event documents. Per-incident trace export keeps the complete event sequence.
+
+## Next increments
+
+1. **Broader evaluation:** extend controlled trials, negative cases, transient network behavior, and
+   repeated healthy observation windows. The current small sample does not establish general
+   diagnostic accuracy. Scripted approval latency is not human decision time.
+2. **Durable coordination:** database migrations, execution leases, idempotent action records, worker
+   recovery, audit retention, and a ticket outbox with reconciliation.
+3. **Observability:** optional Prometheus/Grafana profile and structured request logs, followed by
+   trace correlation. Keep the current laptop quick start available.
+4. **Policy and workflow verification:** enterprise identity and policy-as-code in a separate sandbox;
+   export NEXUS event traces for GENESIS invariant checks once its interface is available.
+5. **AI-assisted explanation:** optional structured diagnostic summaries evaluated against known
+   evidence. Keep authorization and tool execution deterministic; LLM output must never grant access
+   or bypass the allowlist. No model subscription is required by the current MVP.
+6. **Infrastructure adapters:** only after the local gates are tested, consider sandbox containers or
+   Kubernetes with narrow permissions. Azure/Terraform are not implemented skills in this release.
+
+## Skills demonstrated by the current source
+
+No target job description was supplied: the JD requirements in the chat are placeholders. This is a
+project-feature map, not a claim about prior employment, years of experience, or production scale.
+Tailor future resume statements to an actual JD and retained execution evidence.
+
+| Skill area | Concrete implementation | Current boundary |
+| --- | --- | --- |
+| Python API engineering | FastAPI services, typed inputs, HTTP clients, lifecycle monitor | Local single-worker MVP |
+| Incident operations | Repeated probes, independent dependency evidence, deduplication, verification | Two controlled fault families |
+| Automation safety | Distinct role credentials, plan-bound approval, dry-run, allowlist | Demo identities, no SSO/OPA |
+| Persistence and audit | SQLite transactions, durable incident history, sequential events | Local storage, no tamper-proof claim |
+| ServiceNow integration | Mock mode and Table API POST/PATCH adapter contract | Live instance untested; no ITOM/CMDB claim |
+| Containers and delivery | Dockerfile, Compose lab, GitHub Actions workflow | Configured; report actual runtime/CI validation separately |
+| Verification | Both flows, policy/state/failure tests, trace consistency checks | Local tests and recorded events; no formal-proof claim |
+| Operational measurement | Repeated trials, healthy baseline, retained samples and latency summaries | Small local sample; no production MTTR or accuracy claim |
+
+GENESIS supplies complementary workflow-verification context from the user's earlier POC. This
+repository does not invent GENESIS implementation details or claim an existing integration.

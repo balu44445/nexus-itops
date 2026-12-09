@@ -1,0 +1,133 @@
+# Architecture
+
+```mermaid
+flowchart LR
+    F[Local fault injector] -->|token: inject flag| D[Demo order API]
+    F -->|token: inject availability fault| I[Inventory API]
+    D -->|real stock requests| I
+    D -->|health + order probe + telemetry| M[Periodic monitor]
+    I -->|health + stock probe + telemetry| M
+    M --> E[Deterministic evidence rule]
+    E --> P[Fault-bound recovery plan]
+    A[Approver credential] -->|approve exact plan| G[Policy gate]
+    O[Operator credential] -->|dry-run or execute| G
+    P --> G
+    G -->|allowlisted restore endpoint| D
+    G -->|allowlisted availability endpoint| I
+    D --> V[Repeated health verification]
+    V --> S[(SQLite incidents + audit)]
+    E --> S
+    G --> S
+    S --> T[Mock ITSM / optional sandbox REST]
+    S --> X[Versioned trace export + workflow checker]
+```
+
+## First fault and evidence
+
+The demo service has an in-memory injected fault ID and a random boot ID. The fault sets simulated
+memory utilization to 96% and makes both `/health` and `/orders` fail with HTTP 503. `/telemetry`
+stays available with an authenticated typed payload. The diagnostic rule requires all of these:
+
+- At least two consecutive unhealthy observations.
+- Every observation in that detection window has HTTP 503 on both probes.
+- Typed telemetry identifies `demo-orders`, `memory_pressure`, utilization >=90%, a nonempty fault ID,
+  and the allocation-guard log marker.
+- Those observations have the same fault ID and service boot ID.
+- Inventory is independently healthy, with a consistent dependency boot ID.
+
+This is evidence of the **known synthetic fault**, not general causal inference about real memory.
+Any missing or contradictory evidence opens a manual-review incident without a plan. A later matching
+window can replace that incident's plan, revoking any previous approval. Repeated observations are
+deduplicated into one active incident; a partial unique SQLite index backs the invariant.
+
+The rule uses consecutive samples, not an elapsed-time window. Manual scans count as samples.
+With the default two-second periodic interval, detection latency depends on polling phase and request
+latency. There is no promised detection SLA. A healthy sample resets the failure window.
+
+## Dependency-outage evidence
+
+`demo_service.inventory` is a separate FastAPI process. The order API makes HTTP calls to its
+`/health` and `/stock` endpoints. An injected availability fault returns HTTP 503 from both inventory
+endpoints while authenticated inventory telemetry remains available. Orders return an explicit
+`inventory_unavailable` error and name the inventory dependency.
+
+The controller independently probes both services. It selects the inventory runbook only when order
+health and orders both fail, order-service telemetry shows normal memory and no local fault, the
+order error names inventory, and repeated inventory evidence includes the availability fault ID,
+guard log, and failing health/stock probes. Both service boot IDs and the target fault ID must agree
+across the detection window. The plan is bound to those identities and a fixed action/target pair.
+
+Overlapping memory and inventory faults, missing/malformed telemetry, an arbitrary transport outage,
+or changing fault identities do not match either runbook. They receive manual review. An unreachable
+inventory process is intentionally not treated as the injected availability fault: NEXUS cannot
+prove that resetting a flag would fix an unknown connectivity or process problem.
+
+## State transitions
+
+```mermaid
+stateDiagram-v2
+    [*] --> awaiting_approval: known injected fault
+    [*] --> manual_review: unknown failure
+    manual_review --> awaiting_approval: new matching evidence / new plan
+    awaiting_approval --> approved: distinct approver / fresh evidence
+    approved --> remediating: operator / valid approval / fresh evidence
+    remediating --> resolved: all verification samples healthy
+    remediating --> failed: action or verification failure
+    failed --> approved: new explicit approval / fresh matching evidence
+    approved --> awaiting_approval: fault or boot changes / replace plan
+    awaiting_approval --> manual_review: evidence no longer matches
+    approved --> manual_review: evidence no longer matches
+    awaiting_approval --> resolved: repeated externally restored health
+    approved --> resolved: repeated externally restored health
+    manual_review --> resolved: repeated externally restored health
+    failed --> resolved: repeated externally restored health
+```
+
+Dry-run records an event without changing state or consuming approval. A changed fault or boot ID
+invalidates a prior plan during preflight even before the next periodic scan. Re-approval of the same
+still-current plan renews the five-minute approval period. A failed action consumes approval, preventing
+silent retries. A process restart marks a persisted `remediating` incident failed and records the
+interruption. Subsequent scans may observe external recovery but do not replay the action.
+
+## Execution and verification
+
+Each of the two allowed actions maps to a hardcoded HTTP endpoint. Requests cannot provide shell commands, paths,
+arbitrary hosts, or alternate endpoints. Fresh evidence is checked during both approval and execution.
+The demo service atomically compares boot and fault IDs before clearing the flag. An async controller
+lock serializes scan, approval, and execution in one worker. The policy requires distinct authenticated
+principals and an unexpired approval bound to the plan ID.
+
+Execution intent and consumed approval commit before the side effect. Health verification checks
+three samples, 0.2 seconds apart, requiring order and inventory health/business probes HTTP 200,
+valid telemetry, no active faults, memory <90%, and consistent boot IDs. Approved recovery requires
+the exact instances bound to the plan. A successful action response alone is not enough. Ambiguous transport errors
+remain failed and require operator review; normal scans can recognize an externally healthy service.
+
+## Persistence, observability, and adapters
+
+SQLite stores JSON incident documents and structured, sequential audit events in WAL mode. Every
+incident state update and its event use one transaction. Read APIs expose evidence and plans without
+credentials. Controller metrics are derived from persisted records except the process-local monitor
+error counter. Demo metrics expose a synthetic gauge and a real count of demo restore calls.
+History API reads are paginated with validated bounds. SQL aggregate queries calculate metrics
+without deserializing all incident documents or event details. Full trace exports remain scoped to
+one incident and include all its events rather than a partial audit page.
+
+No Prometheus server is required: all three processes expose lightweight Prometheus text metrics. The
+controller samples demo JSON telemetry directly. No distributed tracing pipeline or Grafana dashboard
+is installed in this increment.
+
+The mock ITSM adapter produces a reference stored with the incident and audits recovery notes. The
+optional REST adapter creates a sandbox incident using `correlation_id` and later adds verification
+work notes. Failures are audited without blocking recovery. It never retries ambiguous incident POSTs
+automatically, since a timed-out create may already have succeeded. There is no durable outbox or
+automatic reconciliation yet.
+
+## GENESIS relationship
+
+GENESIS is the user's prior workflow-verification POC. NEXUS addresses operational diagnosis,
+authorization, execution, and recovery evidence. No GENESIS code is available in this repository and
+no integration is claimed. NEXUS now exports `nexus.trace.v1` and includes its own offline workflow
+consistency checker for prior valid approval and verified resolution. The schema can be adapted to
+GENESIS once its actual interface is supplied. The current checker does not run GENESIS, perform
+formal model checking, or provide tamper-proof evidence. See `TRACES.md` for the contract.
