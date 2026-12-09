@@ -40,13 +40,21 @@ missing, unreadable, or changed-origin records stay in review. A mock acknowledg
 proves an existing record can be attached with one original create attempt. Mock records can
 persist across controller adapter restarts. Live ServiceNow and global uniqueness remain unproven.
 
+## Increment 5: local operations console
+
+Implemented: a buildless same-origin console for live health, evidence, role-specific runbooks,
+reviewed delivery, audit history, and full trace export. Mock-only scenario controls use fixed local
+fault endpoints and block overlapping incidents or unfinished delivery. Tokens stay in tab memory.
+Browser verification exercised gated recovery and existing-ticket attachment with one create attempt.
+See `CONSOLE.md` and `VALIDATION.md` for the observed workflow and limits.
+
 ## Immediate next milestones
 
 1. **Container and CI validation:** run the provided Compose stack, both Python CI versions, and
    uploaded smoke artifacts in real runtimes. Docker is not available in the current environment;
    remote GitHub Actions has not been run.
-2. **Operations console:** add a compact local view of service health, incident evidence, approval
-   state, delivery review, and audit history to support a short, reproducible demonstration.
+2. **Console regression automation:** add repeatable browser workflow checks in a supported CI
+   environment, alongside the existing API tests. Current browser checks were performed locally.
 
 ## Further increments
 

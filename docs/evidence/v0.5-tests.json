@@ -1,0 +1,10 @@
+{
+  "version": "0.5.0",
+  "runtime": "Python 3.13.11, macOS arm64",
+  "tests": 155,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "junit_seconds": 4.476,
+  "warning": "Upstream Starlette TestClient httpx deprecation"
+}

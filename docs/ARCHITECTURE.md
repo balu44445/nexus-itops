@@ -2,6 +2,9 @@
 
 ```mermaid
 flowchart LR
+    C[Local browser console] -->|authenticated API| G
+    C -->|read evidence and jobs| S
+    C -->|mock-only allowlisted scenario| F
     F[Local fault injector] -->|token: inject flag| D[Demo order API]
     F -->|token: inject availability fault| I[Inventory API]
     D -->|real stock requests| I
@@ -148,3 +151,23 @@ no integration is claimed. NEXUS now exports `nexus.trace.v1` and includes its o
 consistency checker for prior valid approval and verified resolution. The schema can be adapted to
 GENESIS once its actual interface is supplied. The current checker does not run GENESIS, perform
 formal model checking, or provide tamper-proof evidence. See `TRACES.md` for the contract.
+
+## Local operations console
+
+`/console` serves repository-owned HTML, CSS, and JavaScript through FastAPI. There are no remote
+assets or frontend build dependencies. `/api/session` identifies the authenticated role and adapter;
+`/api/overview` collects read-only health probes plus SQL aggregates without advancing the detector.
+The five-second UI refresh does not add detection samples. The background monitor remains authoritative.
+
+The operator-only `/api/demo/incidents` accepts four named scenarios. It uses the existing controller
+and delivery locks, checks mock mode, healthy services, no active incident, and no unfinished jobs,
+then invokes a fixed local fault endpoint. Failure flags apply only to the mock adapter. An unconfirmed
+fault response restores previous mock flags, records only the error class, and requires fresh review.
+
+The client keeps its token in module memory and omits cookies; disconnect/reload clears credentials
+and records. Async reads use an epoch guard so stale responses cannot repopulate a disconnected view.
+Mutations and confirmations pause refresh. Public static assets contain no credentials. API and
+console responses disable caching; console pages restrict scripts/styles/connects to the same origin,
+disable framing and form navigation, and render server strings as text nodes. Role checks and fresh
+plan/origin checks remain server-side; button visibility is only presentation. Keep the single-worker,
+loopback-only lab boundary. Browser extensions and a compromised host are outside this credential model.

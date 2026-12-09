@@ -3,6 +3,7 @@ from collections import deque
 from datetime import UTC, datetime
 
 from nexus.config import Settings
+from nexus.itsm import MockServiceNow
 from nexus.models import (
     ALLOWED_ACTIONS,
     DEPENDENCY_ACTION,
@@ -98,6 +99,47 @@ class Engine:
                     await self._deliver_ticket(job)
         fresh = self.get(incident.id)
         incident.ticket, incident.ticket_error = fresh.ticket, fresh.ticket_error
+
+    async def inject_demo(self, scenario: str, actor: str):
+        choices = {
+            "memory-pressure": ("memory-pressure", 0, 0),
+            "dependency-outage": ("dependency-outage", 0, 0),
+            "ticket-failure": ("memory-pressure", 1, 0),
+            "ticket-reconciliation": ("memory-pressure", 0, 1),
+        }
+        if scenario not in choices:
+            raise PolicyError("Demo scenario is not allowlisted", 422)
+        async with self.lock:
+            if not isinstance(self.itsm, MockServiceNow) or self.itsm.mode != "mock":
+                raise PolicyError("Console fault injection requires the local mock ITSM adapter")
+            if self.store.active() is not None or not (await self.demo.observe()).healthy:
+                raise PolicyError("Resolve the current incident and restore both services first")
+            async with self.ticket_lock:
+                if any(self.store.ticket_metrics().values()):
+                    raise PolicyError("Finish pending delivery and review jobs before another demo")
+                fault, failures, lost_acks = choices[scenario]
+                previous = self.itsm.fail_creates, self.itsm.lose_ack_creates
+                self.itsm.fail_creates, self.itsm.lose_ack_creates = failures, lost_acks
+                try:
+                    result = await self.demo.inject_fault(fault)
+                except Exception as exc:
+                    self.itsm.fail_creates, self.itsm.lose_ack_creates = previous
+                    self.store.event(
+                        None,
+                        actor,
+                        "demo_injection_unconfirmed",
+                        {"scenario": scenario, "error": type(exc).__name__},
+                    )
+                    raise PolicyError(
+                        "Demo injection was not confirmed; refresh health before retrying", 502
+                    ) from None
+                self.store.event(
+                    None,
+                    actor,
+                    "demo_fault_injected",
+                    {"scenario": scenario, "fault_id": result["fault_id"]},
+                )
+                return {"scenario": scenario, **result}
 
     async def _deliver_ticket(self, job: dict):
         if job["adapter_identity"] != self.itsm.identity:

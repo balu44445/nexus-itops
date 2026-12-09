@@ -1,0 +1,633 @@
+{
+  "run_at": "2026-12-09T20:57:00.562846+00:00",
+  "scenario": "dependency-outage",
+  "version": "0.5.0",
+  "scope": "single local synthetic incident, real HTTP, mock ServiceNow",
+  "measurements": {
+    "injection_to_observed_incident_seconds": 3.108,
+    "execution_request_to_verified_response_seconds": 0.6859,
+    "approval_request_to_response_seconds": 0.0109,
+    "injection_to_verified_recovery_seconds": 3.8317,
+    "verified_samples": 3
+  },
+  "checks": {
+    "unapproved_execution_blocked": true,
+    "dry_run_unchanged": true,
+    "duplicate_execution_blocked": true,
+    "orders_healthy_after_recovery": true,
+    "inventory_healthy_after_recovery": true,
+    "correct_runbook_selected": true,
+    "workflow_invariants_passed": true,
+    "durable_ticket_jobs_delivered": true
+  },
+  "incident": {
+    "id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+    "service": "demo-orders",
+    "status": "resolved",
+    "created_at": "2026-12-09T20:56:59.811218+00:00",
+    "resolved_at": "2026-12-09T20:57:00.547823+00:00",
+    "diagnosis": "Injected inventory dependency outage: order and health HTTP 503, an explicit inventory_unavailable order error, normal order-service memory, and independent inventory health/stock HTTP 503 with matching fault ID and guard log. This identifies the controlled local availability fault; the underlying cause of an arbitrary network outage is not inferred.",
+    "evidence": [
+      {
+        "observed_at": "2026-12-09T20:56:57.785026+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 503,
+          "stock_status": 503,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+            "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+            "fault": "dependency_outage",
+            "logs": [
+              "inventory service started",
+              "inventory_guard: injected dependency outage"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": "inventory_unavailable",
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T20:56:59.811077+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 503,
+          "stock_status": 503,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+            "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+            "fault": "dependency_outage",
+            "logs": [
+              "inventory service started",
+              "inventory_guard: injected dependency outage"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": "inventory_unavailable",
+        "errors": []
+      }
+    ],
+    "plan": {
+      "id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+      "action": "restore_inventory_availability",
+      "target": "demo-inventory",
+      "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+      "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+      "order_boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+      "dependency_boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+      "description": "Clear the injected availability fault in local inventory"
+    },
+    "approval": null,
+    "verification": [
+      {
+        "observed_at": "2026-12-09T20:57:00.086959+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started",
+              "inventory_guard: injected dependency outage",
+              "recovery: inventory availability restored"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T20:57:00.315472+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started",
+              "inventory_guard: injected dependency outage",
+              "recovery: inventory availability restored"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T20:57:00.547759+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started",
+              "inventory_guard: injected dependency outage",
+              "recovery: inventory availability restored"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      }
+    ],
+    "ticket": {
+      "mode": "mock",
+      "sys_id": "a2af186deb2e4cc1b6b79a88803c54dc",
+      "number": "MOCK-a2af186d"
+    },
+    "ticket_error": null,
+    "recovery_kind": "approved_remediation"
+  },
+  "audit": [
+    {
+      "seq": 14,
+      "at": "2026-12-09T20:56:59.811321+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "monitor",
+      "event": "incident_detected",
+      "detail": {
+        "known_fault": true,
+        "plan": {
+          "id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+          "action": "restore_inventory_availability",
+          "target": "demo-inventory",
+          "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+          "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "order_boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "dependency_boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "description": "Clear the injected availability fault in local inventory"
+        },
+        "evidence": [
+          {
+            "observed_at": "2026-12-09T20:56:57.785026+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 503,
+              "stock_status": 503,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+                "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+                "fault": "dependency_outage",
+                "logs": [
+                  "inventory service started",
+                  "inventory_guard: injected dependency outage"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": "inventory_unavailable",
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T20:56:59.811077+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 503,
+              "stock_status": 503,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+                "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+                "fault": "dependency_outage",
+                "logs": [
+                  "inventory service started",
+                  "inventory_guard: injected dependency outage"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": "inventory_unavailable",
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "seq": 15,
+      "at": "2026-12-09T20:56:59.811413+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_queued",
+      "detail": {
+        "job_id": "823339f2-9c91-40de-8111-a7d4240fd8c9",
+        "operation": "create",
+        "status": "pending"
+      }
+    },
+    {
+      "seq": 16,
+      "at": "2026-12-09T20:56:59.812359+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_delivery_started",
+      "detail": {
+        "job_id": "823339f2-9c91-40de-8111-a7d4240fd8c9",
+        "operation": "create"
+      }
+    },
+    {
+      "seq": 17,
+      "at": "2026-12-09T20:56:59.813420+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_created",
+      "detail": {
+        "job_id": "823339f2-9c91-40de-8111-a7d4240fd8c9",
+        "operation": "create",
+        "error": null
+      }
+    },
+    {
+      "seq": 18,
+      "at": "2026-12-09T20:56:59.841272+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "A separate approver must approve this exact plan"
+      }
+    },
+    {
+      "seq": 19,
+      "at": "2026-12-09T20:56:59.852787+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "local-operator",
+      "event": "dry_run",
+      "detail": {
+        "plan_id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+        "action": "restore_inventory_availability"
+      }
+    },
+    {
+      "seq": 20,
+      "at": "2026-12-09T20:56:59.865396+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "local-approver",
+      "event": "plan_approved",
+      "detail": {
+        "plan_id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+        "plan": {
+          "id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+          "action": "restore_inventory_availability",
+          "target": "demo-inventory",
+          "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+          "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "order_boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "dependency_boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "description": "Clear the injected availability fault in local inventory"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+          "approved_at": "2026-12-09T20:56:59.865317+00:00"
+        }
+      }
+    },
+    {
+      "seq": 21,
+      "at": "2026-12-09T20:56:59.874946+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "local-operator",
+      "event": "remediation_started",
+      "detail": {
+        "action": "restore_inventory_availability",
+        "plan": {
+          "id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+          "action": "restore_inventory_availability",
+          "target": "demo-inventory",
+          "fault_id": "64dba3fb-7d80-4dd3-aaa5-7c08d8370b62",
+          "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "order_boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+          "dependency_boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+          "description": "Clear the injected availability fault in local inventory"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "474852e3-ac30-410c-8113-ecaed45b0c49",
+          "approved_at": "2026-12-09T20:56:59.865317+00:00"
+        },
+        "policy": {
+          "approval_ttl_seconds": 300,
+          "verification_samples": 3
+        }
+      }
+    },
+    {
+      "seq": 22,
+      "at": "2026-12-09T20:57:00.548011+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "verifier",
+      "event": "recovery_verified",
+      "detail": {
+        "kind": "approved_remediation",
+        "required_samples": 3,
+        "verification": [
+          {
+            "observed_at": "2026-12-09T20:57:00.086959+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started",
+                  "inventory_guard: injected dependency outage",
+                  "recovery: inventory availability restored"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T20:57:00.315472+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started",
+                  "inventory_guard: injected dependency outage",
+                  "recovery: inventory availability restored"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T20:57:00.547759+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "5d32de28-0c3f-401e-bdc7-8cae472d8533",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "2de5100b-56d8-417c-8060-88523f277eb7",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started",
+                  "inventory_guard: injected dependency outage",
+                  "recovery: inventory availability restored"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "seq": 23,
+      "at": "2026-12-09T20:57:00.548252+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_queued",
+      "detail": {
+        "job_id": "020f66df-45ce-4107-b884-825d8b7c3c03",
+        "operation": "recovery_note",
+        "status": "pending"
+      }
+    },
+    {
+      "seq": 24,
+      "at": "2026-12-09T20:57:00.549782+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_delivery_started",
+      "detail": {
+        "job_id": "020f66df-45ce-4107-b884-825d8b7c3c03",
+        "operation": "recovery_note"
+      }
+    },
+    {
+      "seq": 25,
+      "at": "2026-12-09T20:57:00.550309+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "itsm",
+      "event": "ticket_recovery_noted",
+      "detail": {
+        "job_id": "020f66df-45ce-4107-b884-825d8b7c3c03",
+        "operation": "recovery_note",
+        "error": null
+      }
+    },
+    {
+      "seq": 26,
+      "at": "2026-12-09T20:57:00.556976+00:00",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "Unknown, stale, or completed plan"
+      }
+    }
+  ],
+  "workflow_verification": {
+    "valid": true,
+    "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+    "incident_status": "resolved",
+    "events_checked": 13,
+    "executions_checked": 1,
+    "recoveries_checked": 1,
+    "violations": [],
+    "scope": "application audit consistency; not tamper proof"
+  },
+  "ticket_jobs": [
+    {
+      "id": "823339f2-9c91-40de-8111-a7d4240fd8c9",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "operation": "create",
+      "adapter_identity": "mock:local",
+      "status": "delivered",
+      "attempts": 1,
+      "created_at": "2026-12-09T20:56:59.811376+00:00",
+      "updated_at": "2026-12-09T20:56:59.813400+00:00",
+      "result": {
+        "mode": "mock",
+        "sys_id": "a2af186deb2e4cc1b6b79a88803c54dc",
+        "number": "MOCK-a2af186d"
+      },
+      "error": null
+    },
+    {
+      "id": "020f66df-45ce-4107-b884-825d8b7c3c03",
+      "incident_id": "4a8c75e8-99ad-47ee-84ed-7d556f69720e",
+      "operation": "recovery_note",
+      "adapter_identity": "mock:local",
+      "status": "delivered",
+      "attempts": 1,
+      "created_at": "2026-12-09T20:57:00.548075+00:00",
+      "updated_at": "2026-12-09T20:57:00.550280+00:00",
+      "result": {
+        "noted": true
+      },
+      "error": null
+    }
+  ]
+}

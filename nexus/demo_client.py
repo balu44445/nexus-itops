@@ -1,3 +1,5 @@
+from uuid import UUID
+
 import httpx
 from pydantic import ValidationError
 
@@ -90,3 +92,18 @@ class DemoClient:
         response.raise_for_status()
         if response.json().get("restored") is not True:
             raise ValueError("Invalid restore acknowledgement")
+
+    async def inject_fault(self, scenario: str) -> dict:
+        routes = {
+            "memory-pressure": (self.client, "/faults/memory-pressure"),
+            "dependency-outage": (self.inventory, "/faults/dependency-outage"),
+        }
+        if scenario not in routes or routes[scenario][0] is None:
+            raise ValueError("Demo fault is not allowlisted")
+        client, path = routes[scenario]
+        response = await client.post(path, headers=self.headers)
+        response.raise_for_status()
+        data = response.json()
+        if data.get("simulated") is not True or str(UUID(data["fault_id"])) != data["fault_id"]:
+            raise ValueError("Invalid demo fault acknowledgement")
+        return {"fault_id": data["fault_id"], "simulated": True}

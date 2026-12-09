@@ -202,6 +202,12 @@ class TicketReconcileRequest(StrictModel):
     expected_sys_id: str | None = Field(default=None, min_length=1, max_length=64)
 
 
+class DemoIncidentRequest(StrictModel):
+    scenario: Literal[
+        "memory-pressure", "dependency-outage", "ticket-failure", "ticket-reconciliation"
+    ]
+
+
 class TicketMatch(StrictModel):
     mode: Literal["mock", "rest"]
     sys_id: str = Field(pattern=r"^[a-f0-9]{32}$")

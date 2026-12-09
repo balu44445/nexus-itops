@@ -9,11 +9,13 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 
 from nexus import __version__
 from nexus.config import Settings
+from nexus.console import install_console
 from nexus.demo_client import DemoClient
 from nexus.engine import Engine, PolicyError
 from nexus.itsm import adapter_from_env
 from nexus.models import (
     ApproveRequest,
+    DemoIncidentRequest,
     RemediateRequest,
     TicketReconcileRequest,
     TicketRetryRequest,
@@ -89,6 +91,7 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             store.close()
 
     app = FastAPI(title="NEXUS — Local IT Operations MVP", version=__version__, lifespan=lifespan)
+    install_console(app)
 
     @app.exception_handler(PolicyError)
     async def policy_error(request: Request, exc: PolicyError):
@@ -136,6 +139,38 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             for name, value in engine.store.ticket_metrics().items()
         )
         return counters + gauges
+
+    @app.get("/api/session")
+    async def session(actor: str = Depends(principal)):
+        return {
+            "actor": actor,
+            "role": actor.removeprefix("local-"),
+            "version": __version__,
+            "itsm_mode": app.state.engine.itsm.mode,
+            "adapter_identity": app.state.engine.itsm.identity,
+            "policy": {
+                "approval_ttl_seconds": app.state.settings.approval_ttl_seconds,
+                "verification_samples": app.state.settings.verification_samples,
+            },
+        }
+
+    @app.get("/api/overview", dependencies=[Depends(principal)])
+    async def overview():
+        engine = app.state.engine
+        sample = await engine.demo.observe()  # Read-only; not a detector sample.
+        return {
+            "sample": sample,
+            "healthy": sample.healthy,
+            "counters": engine.store.metrics(),
+            "delivery": engine.store.ticket_metrics(),
+            "monitor_errors": engine.monitor_errors,
+        }
+
+    @app.post("/api/demo/incidents")
+    async def demo_incident(
+        body: DemoIncidentRequest, actor: str = Depends(require("local-operator"))
+    ):
+        return await app.state.engine.inject_demo(body.scenario, actor)
 
     @app.get("/api/incidents", dependencies=[Depends(principal)])
     async def incidents(

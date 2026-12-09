@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.4
+separate approval, executes the action, verifies health, and records the outcome. Version 0.5
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -43,6 +43,7 @@ The demo deliberately exercises the policy gates and writes a timestamped eviden
 and ordered audit events, without credentials. Timings describe a single synthetic local run, not an
 SLA, production MTTR, or statistically meaningful benchmark. Reports and runtime data are ignored by Git.
 
+- [Local operations console](http://127.0.0.1:8000/console)
 - [NEXUS API explorer](http://127.0.0.1:8000/docs)
 - [Controller metrics](http://127.0.0.1:8000/metrics)
 - [Demo orders](http://127.0.0.1:8001/orders)
@@ -58,6 +59,29 @@ It waits for inventory readiness before starting orders, then starts the control
 `NEXUS_PORT`, `DEMO_PORT`, and `INVENTORY_PORT` settings select distinct loopback ports for Python mode;
 Compose uses the fixed published defaults. An older generated `.env` continues to work: the inventory
 URL defaults to loopback port 8002. Existing history remains readable.
+
+## Operations console
+
+Open `http://127.0.0.1:8000/console` after starting the local services. The console is served by
+FastAPI and needs no JavaScript build step, CDN, cloud account, or separate web server.
+
+1. Connect with `NEXUS_OPERATOR_TOKEN` from your generated `.env` and inject **Memory pressure**.
+2. Wait for detection, inspect **Evidence**, and open **Runbook**. **Preview recovery** leaves the
+   fault active; execution stays disabled until the exact plan is approved.
+3. Disconnect and connect with `NEXUS_APPROVER_TOKEN`. Review the plan and confirm its approval.
+4. Reconnect as operator, preview the current plan, then confirm **Execute approved recovery**.
+5. Inspect the three recovery samples, ticket delivery, and audit history. Export the full JSON trace.
+
+The scenario menu also supports inventory outage, one failed mock ticket create, and a lost mock
+create acknowledgement. The latter exposes **Delivery → Look for existing ticket → Attach existing
+ticket**, with a fresh server lookup before attachment. See the [console walkthrough](docs/CONSOLE.md).
+
+Tokens live only in this tab's JavaScript memory; disconnect and page reload clear access. They are
+never embedded in assets, URLs, cookies, or browser storage. Keep your generated tokens private.
+The public page shell contains no operational records. All data and actions require an authenticated
+role; the server enforces permissions independently of the controls shown in the browser. Demo
+injection requires operator access, mock ITSM, healthy services, no active incident, and no unfinished
+delivery jobs. This is a local lab with static role credentials, not enterprise SSO.
 
 ## Isolated smoke test and repeatable measurements
 
@@ -140,6 +164,9 @@ role separation; this is not enterprise identity management or proof of two inde
 | --- | --- | --- |
 | `GET /health` | None | Controller liveness, not target service health |
 | `GET /metrics` | None | Aggregate Prometheus text counters, no incident details |
+| `GET /api/session` | Operator or approver | Current role, adapter, and policy |
+| `GET /api/overview` | Operator or approver | Read-only live health and counts |
+| `POST /api/demo/incidents` | Operator | Fixed mock-only incident scenario |
 | `GET /api/incidents` | Operator or approver | Incident history |
 | `GET /api/incidents/{id}` | Operator or approver | Evidence, plan, approval, verification |
 | `GET /api/incidents/{id}/trace` | Operator or approver | Versioned incident/event export |
