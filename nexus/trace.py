@@ -3,13 +3,14 @@
 import math
 from datetime import datetime
 
+from nexus import __version__
 from nexus.models import Approval, Incident, Observation, Plan, verified_samples
 
 
 def envelope(incident: Incident, events: list[dict]) -> dict:
     return {
         "schema": "nexus.trace.v1",
-        "version": "0.2.0",
+        "version": __version__,
         "incident": incident.model_dump(),
         "events": events,
     }

@@ -28,9 +28,11 @@ The adapter uses:
   resolution state, which may need instance-specific closure fields and policy.
 
 `ticket_error` and `ticket_sync_failed` expose integration failures without leaking tokens or response
-bodies. No network retries run automatically. A timed-out POST may have created the external record;
-manually inspect the sandbox using the correlation ID before attempting any reconciliation. Durable
-outbox delivery and exactly-once ticket synchronization are future work.
+bodies. Delivery intents are durable SQLite jobs. Never-started pending work can be dispatched after
+restart, but an attempted request is not automatically replayed. A timed-out POST may have created
+the external record; inspect the sandbox using the correlation ID before authorizing a retry.
+See [delivery states and retry contract](TICKET_DELIVERY.md). Exactly-once delivery and automatic
+external reconciliation are not implemented.
 
 The automated `scripts/demo.py` intentionally refuses REST mode. For a sandbox adapter exercise,
 use the API explorer with local credentials to inject, scan, approve, and remediate. That opt-in sends
@@ -39,5 +41,11 @@ only local synthetic evidence to your sandbox. Keep the ordinary demo in mock mo
 The tests validate POST/PATCH requests through `httpx.MockTransport`, without network access.
 Live ServiceNow authentication, ACL behavior, mandatory fields, business rules, and record creation
 remain untested. No live ServiceNow result is claimed.
+
+For the free, reproducible resilience demo, use `python scripts/smoke.py --ticket-failure`. It starts
+an isolated mock-only lab, deliberately fails one mock create, verifies local recovery while the
+ticket is blocked, and completes a reviewed retry. `SERVICENOW_MOCK_CREATE_FAILURES` accepts 0-5
+mock create failures (default 0); the normal smoke harness explicitly sets it to 0. The failure demo
+sets it to 1. This simulates a delivery outage without contacting an external ServiceNow instance.
 
 Official reference: [ServiceNow Table API](https://www.servicenow.com/docs/r/api-reference/rest-apis/c_TableAPI.html).

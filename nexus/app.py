@@ -6,11 +6,12 @@ import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
+from nexus import __version__
 from nexus.config import Settings
 from nexus.demo_client import DemoClient
 from nexus.engine import Engine, PolicyError
 from nexus.itsm import adapter_from_env
-from nexus.models import ApproveRequest, RemediateRequest
+from nexus.models import ApproveRequest, RemediateRequest, TicketRetryRequest
 from nexus.store import Store
 from nexus.trace import check_trace, envelope
 
@@ -50,21 +51,33 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                     store.event(None, "monitor", "monitor_error", {"error": type(exc).__name__})
                 await asyncio.sleep(config.poll_seconds)
 
+        async def ticket_worker():
+            while True:
+                try:
+                    await engine.deliver_tickets()
+                except Exception as exc:
+                    store.event(None, "itsm", "ticket_worker_error", {"error": type(exc).__name__})
+                await asyncio.sleep(1)
+
         task = asyncio.create_task(monitor()) if config.monitor_enabled else None
+        delivery_task = asyncio.create_task(ticket_worker()) if config.monitor_enabled else None
         try:
             yield
         finally:
-            if task:
-                task.cancel()
-                with suppress(asyncio.CancelledError):
-                    await task
+            for background in [task, delivery_task]:
+                if background:
+                    background.cancel()
+            for background in [task, delivery_task]:
+                if background:
+                    with suppress(asyncio.CancelledError):
+                        await background
             await client.aclose()
             await inventory_client.aclose()
             if hasattr(adapter, "close"):
                 await adapter.close()
             store.close()
 
-    app = FastAPI(title="NEXUS — Local IT Operations MVP", version="0.2.0", lifespan=lifespan)
+    app = FastAPI(title="NEXUS — Local IT Operations MVP", version=__version__, lifespan=lifespan)
 
     @app.exception_handler(PolicyError)
     async def policy_error(request: Request, exc: PolicyError):
@@ -92,14 +105,26 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
 
     @app.get("/health")
     async def health():
-        return {"status": "ok", "mode": "local-demo"}
+        return {
+            "status": "ok",
+            "mode": "local-demo",
+            "version": __version__,
+            "itsm_mode": app.state.engine.itsm.mode,
+        }
 
     @app.get("/metrics", response_class=PlainTextResponse)
     async def metrics():
         engine = app.state.engine
         counts = engine.store.metrics()
         counts["nexus_monitor_errors_total"] = engine.monitor_errors
-        return "".join(f"# TYPE {name} counter\n{name} {value}\n" for name, value in counts.items())
+        counters = "".join(
+            f"# TYPE {name} counter\n{name} {value}\n" for name, value in counts.items()
+        )
+        gauges = "".join(
+            f"# TYPE {name} gauge\n{name} {value}\n"
+            for name, value in engine.store.ticket_metrics().items()
+        )
+        return counters + gauges
 
     @app.get("/api/incidents", dependencies=[Depends(principal)])
     async def incidents(
@@ -133,6 +158,27 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
     async def verification(incident_id: str):
         engine = app.state.engine
         return check_trace(envelope(engine.get(incident_id), engine.store.audit(incident_id)))
+
+    @app.get("/api/incidents/{incident_id}/tickets", dependencies=[Depends(principal)])
+    async def ticket_jobs(incident_id: str):
+        app.state.engine.get(incident_id)
+        return app.state.engine.store.ticket_jobs(incident_id, include_payload=False)
+
+    @app.post("/api/incidents/{incident_id}/tickets/retry")
+    async def retry_ticket(
+        incident_id: str, body: TicketRetryRequest, actor: str = Depends(require("local-operator"))
+    ):
+        return await app.state.engine.retry_ticket(
+            incident_id,
+            body.operation,
+            body.acknowledge_possible_duplicate,
+            actor,
+        )
+
+    @app.post("/api/tickets/flush")
+    async def flush_tickets(actor: str = Depends(require("local-operator"))):
+        await app.state.engine.deliver_tickets()
+        return app.state.engine.store.ticket_metrics()
 
     @app.post("/api/incidents/{incident_id}/approve")
     async def approve(

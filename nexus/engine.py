@@ -26,9 +26,11 @@ class Engine:
     def __init__(self, settings: Settings, store: Store, demo, itsm):
         self.settings, self.store, self.demo, self.itsm = settings, store, demo, itsm
         self.lock = asyncio.Lock()
+        self.ticket_lock = asyncio.Lock()
         self.bad = deque(maxlen=settings.failure_threshold)
         self.good = deque(maxlen=settings.verification_samples)
         self.monitor_errors = 0
+        self.store.recover_ticket_deliveries()
         interrupted = store.active()
         if interrupted and interrupted.status == "remediating":
             interrupted.status = "failed"
@@ -87,24 +89,84 @@ class Engine:
         return None
 
     async def sync_ticket(self, incident: Incident, recovered: bool = False):
-        try:
-            if not recovered:
-                incident.ticket = await self.itsm.create(incident)
-            elif incident.ticket:
-                await self.itsm.recovery_note(incident)
-            else:
-                return
-            incident.ticket_error = None
-            self.store.save(
-                incident,
-                "itsm",
-                "ticket_recovery_noted" if recovered else "ticket_created",
-                {"mode": self.itsm.mode},
+        operation = "recovery_note" if recovered else "create"
+        async with self.ticket_lock:
+            jobs = self.store.ticket_jobs(incident.id)
+            for job in jobs:
+                if job["operation"] == operation and job["status"] == "pending":
+                    await self._deliver_ticket(job)
+        fresh = self.get(incident.id)
+        incident.ticket, incident.ticket_error = fresh.ticket, fresh.ticket_error
+
+    async def _deliver_ticket(self, job: dict):
+        if job["adapter_identity"] != self.itsm.identity:
+            self.store.finish_ticket(job, error="AdapterIdentityChanged")
+            return
+        current = self.get(job["incident_id"])
+        if job["operation"] == "recovery_note" and current.ticket is None:
+            return  # Leave queued until create is delivered or explicitly reconciled by retry.
+        if job["operation"] == "recovery_note":
+            create = next(
+                (
+                    j
+                    for j in self.store.ticket_jobs(current.id, include_payload=False)
+                    if j["operation"] == "create"
+                ),
+                None,
             )
+            if current.ticket.get("mode") != self.itsm.mode:
+                self.store.finish_ticket(job, error="TicketModeChanged")
+                return
+            if create and create["adapter_identity"] != self.itsm.identity:
+                self.store.finish_ticket(job, error="TicketOriginChanged")
+                return
+            if create is None and self.itsm.mode == "rest":
+                self.store.finish_ticket(job, error="LegacyTicketOriginUnknown")
+                return
+        if not self.store.claim_ticket(job):
+            return
+        try:
+            snapshot = Incident.model_validate(job["payload"])
+            if job["operation"] == "create":
+                result = await self.itsm.create(snapshot)
+                if not isinstance(result, dict) or result.get("mode") != self.itsm.mode:
+                    raise ValueError("Invalid ticket adapter result")
+            else:
+                snapshot.ticket = current.ticket
+                await self.itsm.recovery_note(snapshot)
+                result = {"noted": True}
+            self.store.finish_ticket(job, result=result)
+        except asyncio.CancelledError:
+            self.store.finish_ticket(job, error="DeliveryInterrupted")
+            raise
         except Exception as exc:
-            # Ticketing failure must not enable or prevent local recovery; no automatic POST retry.
-            incident.ticket_error = type(exc).__name__
-            self.store.save(incident, "itsm", "ticket_sync_failed", {"error": type(exc).__name__})
+            # An ambiguous POST may already have created a ticket: never automatically replay it.
+            self.store.finish_ticket(job, error=type(exc).__name__)
+
+    async def deliver_tickets(self):
+        async with self.ticket_lock:
+            for job in self.store.ticket_jobs(status="pending", limit=2):
+                await self._deliver_ticket(job)
+
+    async def retry_ticket(self, incident_id, operation, acknowledged, actor):
+        async with self.ticket_lock:
+            incident = self.get(incident_id)
+            if not acknowledged:
+                self.deny(
+                    incident, actor, "Explicit duplicate-delivery acknowledgement is required"
+                )
+            job = next(
+                (j for j in self.store.ticket_jobs(incident_id) if j["operation"] == operation),
+                None,
+            )
+            if not job or job["status"] != "needs_review":
+                self.deny(incident, actor, "Only a ticket job awaiting review may be retried")
+            if job["adapter_identity"] != self.itsm.identity:
+                self.deny(incident, actor, "Restore the original adapter instance before retrying")
+            self.store.retry_ticket(job, actor)
+            updated = next(j for j in self.store.ticket_jobs(incident_id) if j["id"] == job["id"])
+            await self._deliver_ticket(updated)
+            return self.store.ticket_jobs(incident_id, include_payload=False)
 
     async def resolve(self, incident: Incident, samples: list[Observation], kind: str):
         incident.status = "resolved"
@@ -121,6 +183,8 @@ class Engine:
                 "required_samples": self.settings.verification_samples,
                 "verification": [o.model_dump() for o in samples],
             },
+            ticket_operation="recovery_note",
+            adapter_identity=self.itsm.identity,
         )
         self.bad.clear()
         self.good.clear()
@@ -163,6 +227,8 @@ class Engine:
                         "plan": plan.model_dump() if plan else None,
                         "evidence": [o.model_dump() for o in evidence],
                     },
+                    ticket_operation="create",
+                    adapter_identity=self.itsm.identity,
                 )
                 await self.sync_ticket(active)
             elif (plan is None and active.plan is not None) or (
@@ -267,12 +333,19 @@ class Engine:
                     incident.status = "failed"
                     self.store.save(incident, "verifier", "verification_failed")
             except asyncio.CancelledError:
-                incident.status = "failed"
-                self.store.save(incident, "system", "execution_interrupted")
+                if incident.status != "resolved":
+                    incident.status = "failed"
+                    self.store.save(incident, "system", "execution_interrupted")
                 raise
             except Exception as exc:
-                incident.status = "failed"
-                self.store.save(
-                    incident, actor, "remediation_failed", {"error": type(exc).__name__}
-                )
-            return {"dry_run": False, "incident": incident.model_dump()}
+                if self.get(incident.id).status == "resolved":
+                    self.store.event(
+                        incident.id, "itsm", "post_recovery_error", {"error": type(exc).__name__}
+                    )
+                else:
+                    incident.status = "failed"
+                    incident.resolved_at = incident.recovery_kind = None
+                    self.store.save(
+                        incident, actor, "remediation_failed", {"error": type(exc).__name__}
+                    )
+            return {"dry_run": False, "incident": self.get(incident.id).model_dump()}

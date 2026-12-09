@@ -7,10 +7,23 @@ import httpx
 from nexus.models import Incident
 
 
+class MockDeliveryFailure(Exception):
+    """Explicitly injected mock-only delivery failure; no ServiceNow request was made."""
+
+
 class MockServiceNow:
     mode = "mock"
+    identity = "mock:local"
+
+    def __init__(self, fail_creates: int = 0):
+        if type(fail_creates) is not int or not 0 <= fail_creates <= 5:
+            raise ValueError("Mock create failures must be an integer from 0 to 5")
+        self.fail_creates = fail_creates
 
     async def create(self, incident: Incident) -> dict:
+        if self.fail_creates:
+            self.fail_creates -= 1
+            raise MockDeliveryFailure("Injected mock delivery outage")
         return {"mode": "mock", "number": f"MOCK-{incident.id[:8]}", "sys_id": incident.id}
 
     async def recovery_note(self, incident: Incident):
@@ -44,6 +57,7 @@ class ServiceNowREST:
             follow_redirects=False,
             trust_env=False,
         )
+        self.identity = f"rest:https://{parsed.hostname}"
 
     async def create(self, incident: Incident) -> dict:
         response = await self.client.post(
@@ -78,7 +92,7 @@ class ServiceNowREST:
 def adapter_from_env():
     mode = os.getenv("SERVICENOW_MODE", "mock")
     if mode == "mock":
-        return MockServiceNow()
+        return MockServiceNow(int(os.getenv("SERVICENOW_MOCK_CREATE_FAILURES", "0")))
     if mode != "rest":
         raise ValueError("SERVICENOW_MODE must be mock or rest")
     return ServiceNowREST(

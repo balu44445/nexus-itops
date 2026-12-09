@@ -1,102 +1,112 @@
-# Validation record — v0.2
+# Validation record — v0.3
 
-Performed December 8, 2026 (America/New_York). Evidence timestamps use UTC. These are observed
-local results, not production availability or performance claims.
+Performed December 9, 2026 (America/New_York). Evidence timestamps use UTC. These are measured local
+results from controlled synthetic scenarios, not production reliability or performance claims.
 
 ## Automated tests and quality checks
 
-- Python 3.13.11, macOS arm64, isolated environment with the pinned dependencies.
-- `python -m pytest -q`: **99 passed, 0 failed, 0 skipped**; the final console run took **2.29 seconds**.
-- `python -m ruff check .`: passed.
-- `python -m ruff format --check .`: 37 files already formatted.
+- Python 3.13.11, macOS arm64, isolated environment with pinned dependencies.
+- Final `python -m pytest -q`: **118 passed, 0 failed, 0 skipped**, in **3.09 seconds** overall.
+- `python -m ruff check .`: passed; Python sources were formatted.
 - `python -m compileall -q nexus demo_service scripts tests`: passed.
 - `python -m pip check`: no broken requirements.
 
-The retained [test summary](evidence/v0.2-tests.json) includes counts and the JUnit suite duration
-(2.282 seconds; the console's overall duration is slightly different). One upstream Starlette
-TestClient deprecation warning remains about using `httpx` rather than `httpx2`; the tests pass.
-The original workspace environment stalled while importing installed packages, before running tests.
-A disposable temporary environment rebuilt from the same pinned requirements completed the checks.
+The [retained test summary](evidence/v0.3-tests.json) contains counts and the JUnit suite duration,
+which differs slightly from the console's overall duration. One upstream Starlette TestClient
+warning remains about the future `httpx2` transition; it does not affect the passing results.
 
-The suite exercises both real FastAPI handler flows, unknown and overlapping failures, stale faults,
-instance changes, roles and approval expiry, dry-run, wrong actions, duplicate/concurrent execution,
-failed verification, interrupted execution, persistence, pagination bounds, aggregate metrics,
-measurement calculations, mocked ServiceNow HTTP contracts, and trace consistency/violation checks.
+Coverage includes both fault families, overlapping/unknown failures, stale plans and instances,
+roles/approval expiry, dry-run, concurrency and duplicate actions, health verification, persistence,
+pagination and metrics, trace consistency, ServiceNow request contracts, and durable delivery states.
+The queue tests also check atomic rollback, reopen/background draining, interrupted/cancelled calls,
+no automatic replay, reviewed retry, note ordering, adapter/legacy-origin protection, and preservation
+of verified incident state when later delivery fails.
 
-## Real local HTTP smoke checks
+## Real local HTTP demonstrations
 
-`python scripts/smoke.py` starts inventory, orders, and the controller on available loopback ports
-with temporary credentials and a separate temporary database. Both scenarios run against real HTTP;
-the background detector opens incidents without manually triggered scans. The runner stops its
-owned processes and leaves the normal `.env` and database unchanged.
+`python scripts/smoke.py --benchmark-trials 3` started its own three-service lab on temporary loopback
+ports with temporary credentials/database, ran both normal scenarios, then measured six extra trials.
+`python scripts/smoke.py --ticket-failure` independently ran the delivery-outage scenario. Both runners
+passed and stopped their owned processes. The ordinary `.env` and database were left unchanged.
 
-Both the benchmark smoke run and the final post-pagination smoke run passed. The final smoke
-metadata is retained in [v0.2-final-smoke.json](evidence/v0.2-final-smoke.json). It used mock ITSM.
+The retained records are:
 
-The retained representative evidence is:
+- [Memory-pressure incident](evidence/v0.3-memory.json).
+- [Inventory dependency incident](evidence/v0.3-dependency.json).
+- [Normal smoke metadata](evidence/v0.3-smoke.json).
+- [Mock ticket-outage evidence](evidence/v0.3-ticket-failure.json).
+- [Ticket-outage smoke metadata](evidence/v0.3-ticket-failure-smoke.json).
 
-- [Memory-pressure incident](evidence/v0.2-memory.json): approved recovery, three healthy samples,
-  matching plan/approval/policy snapshots, and passing workflow checks.
-- [Inventory-outage incident](evidence/v0.2-dependency.json): the distinct inventory runbook, direct
-  dependency evidence, recovered order and stock probes, and passing workflow checks.
-- [Benchmark-run smoke metadata](evidence/v0.2-smoke.json).
+The normal runs verified automatic detection, denied unapproved execution, unchanged dry-run,
+approved recovery, three healthy samples from the planned instances, denied duplicate execution,
+passing recorded workflow checks, and delivered create/note jobs. Both used mock ITSM and made no
+ServiceNow network calls.
 
-Each demonstration checked that execution without approval was blocked, dry-run preserved the
-outage, the correct runbook was selected, recovery passed three samples, and duplicate execution
-was blocked. The final smoke also exercised the paginated reads and aggregate metrics at startup.
+## Ticket-outage and reviewed retry
+
+The mock adapter deliberately failed its first create. The HTTP demo observed a job requiring review
+with one claimed attempt, then proved a flush did not replay it. The service recovered with its ticket
+still undelivered; the note remained `waiting_for_create`. Missing acknowledgement and a wrong role
+were rejected. An acknowledged operator retry delivered the create, then a single note; a further
+retry of the delivered job was rejected. The incident stayed resolved and its workflow checks passed.
+
+The retained report includes the actual initial/waiting/final job snapshots, audit events, checks,
+and incident evidence. This is a simulated mock delivery failure, not an observed live ServiceNow
+outage. Restart/cancellation cases are covered by isolated tests, rather than claimed as live
+ServiceNow restart experiments.
 
 ## Repeated local benchmark
 
-`python scripts/smoke.py --benchmark-trials 3` ran both demonstration scenarios, a healthy baseline,
-and three additional trials per scenario. The full [benchmark report](evidence/v0.2-benchmark.json)
-retains the six raw trials, audit/verification samples, counts, and distributions.
+The [full benchmark report](evidence/v0.3-benchmark.json) retains six raw trials and their audit,
+verification samples, durable job states, and distributions.
 
 | Scenario | Trials resolved | Correct runbook selections | Median observed detection | Median execution + verification |
 | --- | --- | --- | --- | --- |
-| Synthetic memory pressure | 3/3 | 3/3 | 3.3482 s | 0.6795 s |
-| Injected inventory outage | 3/3 | 3/3 | 3.1584 s | 0.6845 s |
+| Synthetic memory pressure | 3/3 | 3/3 | 3.3508 s | 0.6692 s |
+| Injected inventory outage | 3/3 | 3/3 | 3.3449 s | 0.6613 s |
 
-The healthy baseline lasted **6.2379 seconds**, contained **24 healthy probe rounds**, and produced
-**0 new incidents**. All retained per-trial policy and workflow checks passed. Approval request time
-is measured separately; approval is scripted with separate role credentials and has no human delay.
+The healthy baseline lasted **6.0328 seconds**, included **23 healthy probe rounds**, and produced
+**0 new incidents**. All retained per-trial checks passed. Approval request time is recorded
+separately; approval was scripted with separate credentials and contains no human decision delay.
 
-The report also includes min/mean/max and nearest-rank p95 with explicit sample counts. With only
-three trials per scenario, p95 is the maximum observed sample. These results do not establish
-production diagnostic accuracy, a general false-positive rate, MTTR improvement, or an SLA. Total
-recovery durations include scripted dry-run and policy-check requests as documented in the report.
+The report includes count, min/median/mean/max and nearest-rank p95. With three trials per scenario,
+p95 equals the largest sample. This small local set does not establish general diagnostic accuracy,
+a production false-positive rate, MTTR improvement, availability under load, or an SLA. Total recovery
+includes the scripted policy checks and dry-run requests documented in the report.
 
-## Offline workflow evidence
+## Workflow and delivery evidence
 
-`python scripts/verify_trace.py docs/evidence/v0.2-dependency.json` passed with nine events, one
-execution, one verified recovery, and zero violations. Tests intentionally remove/alter approvals,
-actions, roles, policy, event order, and recovery evidence to check that violations are detected.
-Service restarts during execution fail approved recovery; later stable recovery is attributed to
-external recovery. See [trace contract](TRACES.md) for checks and limits.
+The HTTP demos checked their recorded service workflows through the verification API. Current demo
+reports can also be checked offline:
 
-This is recorded workflow consistency, not cryptographic provenance, formal verification, or a live
-GENESIS integration. A consistent pending trace may have no execution or recovery.
+```sh
+python scripts/verify_trace.py docs/evidence/v0.3-ticket-failure.json
+```
 
-## Configuration and packaging checks
+`valid` describes recorded service-workflow consistency, not proof of external delivery. Job statuses
+are checked separately. The checker is not a formal proof, a cryptographic provenance system, or a
+live GENESIS integration. See [trace contract](TRACES.md) and [delivery contract](TICKET_DELIVERY.md).
 
-Compose/CI YAML parsing, documentation links, source archive integrity, and exclusion of generated
-credentials/runtime data were checked locally. Source packaging includes retained synthetic evidence
-but excludes `.env`, databases, virtual environments, runtime reports, and caches. The history API
-uses bounded pagination; complete per-incident traces remain available separately.
+## Configuration and packaging
+
+Compose and CI YAML, local documentation links, generated-credential exclusion, Git whitespace,
+and the source archive were checked during packaging. Runtime reports, SQLite data, caches, `.env`,
+and virtual environments are excluded from Git/source packaging. Retained synthetic evidence is
+included intentionally. The CI workflow now runs both normal and ticket-outage smoke checks and
+uploads their reports, but remote CI has not been executed.
 
 ## Checks not executed
 
-- Docker build/Compose runtime: the Docker executable target is missing on this machine. YAML
-  inspection is not container runtime validation.
-- Live ServiceNow: no instance or real credential was used. Only mock mode and isolated REST
-  contracts were tested. No licensed ITOM/CMDB feature is claimed.
-- Remote GitHub Actions: the workflow now runs unit/quality checks and the isolated smoke demo,
-  then uploads evidence, but it has not run on a remote repository.
-- Python 3.11: configured in CI, not tested locally. The observed runs used Python 3.13.11.
-- Production/cloud workloads, real memory exhaustion, Kubernetes actions, and load/scale testing:
-  outside this local MVP's validated scope.
+- Docker build/Compose runtime: the Docker executable target is unavailable here. Parsed YAML is
+  not container runtime verification.
+- Live ServiceNow: no real instance or credential was used. Authentication, instance ACLs, mandatory
+  fields, business rules, and real records remain untested. No ITOM/CMDB or exactly-once claim is made.
+- Python 3.11 and remote GitHub Actions: configured, not executed locally/remotely in this session.
+- Production/cloud workloads, real memory exhaustion, Kubernetes operations, distributed workers,
+  and load/scale testing: outside this validated local scope.
 
-## Historical first increment
+## Earlier checkpoints
 
-The [v0.1 validation record](VALIDATION_V0_1.md) and [original incident evidence](evidence/local-http-run.json)
-remain available. Old incident documents remain readable, but do not contain the dependency/policy
-snapshots required for the current full trace checks.
+The [v0.2 validation record](VALIDATION_V0_2.md) and [v0.1 record](VALIDATION_V0_1.md) retain their
+original results. Earlier documents remain readable; v0.1 traces lack the dependency/policy evidence
+needed for current full service-workflow checks. Historical missing delivery jobs are not replayed.

@@ -190,3 +190,8 @@ class RemediateRequest(StrictModel):
     plan_id: str
     action: str
     dry_run: bool = True
+
+
+class TicketRetryRequest(StrictModel):
+    operation: Literal["create", "recovery_note"]
+    acknowledge_possible_duplicate: bool = False

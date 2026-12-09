@@ -1,0 +1,15 @@
+{
+  "tests": 118,
+  "failures": 0,
+  "errors": 0,
+  "skipped": 0,
+  "passed": 118,
+  "seconds": 3.054,
+  "python": "3.13.11",
+  "version": "0.3.0",
+  "warning_count_observed": 1,
+  "warning": "Upstream Starlette TestClient deprecation of httpx",
+  "ruff_check": "passed",
+  "ruff_format": "41 files formatted",
+  "pip_check": "passed"
+}

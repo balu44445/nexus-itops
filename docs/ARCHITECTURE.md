@@ -18,7 +18,8 @@ flowchart LR
     V --> S[(SQLite incidents + audit)]
     E --> S
     G --> S
-    S --> T[Mock ITSM / optional sandbox REST]
+    S --> J[Durable delivery jobs]
+    J --> T[Mock ITSM / optional sandbox REST]
     S --> X[Versioned trace export + workflow checker]
 ```
 
@@ -119,9 +120,17 @@ is installed in this increment.
 
 The mock ITSM adapter produces a reference stored with the incident and audits recovery notes. The
 optional REST adapter creates a sandbox incident using `correlation_id` and later adds verification
-work notes. Failures are audited without blocking recovery. It never retries ambiguous incident POSTs
-automatically, since a timed-out create may already have succeeded. There is no durable outbox or
-automatic reconciliation yet.
+work notes. Incident detection and verified recovery store their delivery intents in the same SQLite
+transactions as the service events. A first delivery is attempted inline; a separate single worker
+dispatches at most two eligible never-started jobs per pass. Waiting recovery notes become eligible
+only after creation is confirmed. Completed delivery metadata is stored separately from incident
+state so a late response cannot overwrite newer evidence or recovery status.
+
+Failed or interrupted attempts require review. A restart does not replay an in-flight request because
+its external result may be unknown. Jobs and recovery-note targets are bound to their adapter mode
+and original instance. Reviewed retries require an operator acknowledgement that the earlier request
+may already have succeeded. No automatic external reconciliation or exactly-once delivery is claimed.
+See `TICKET_DELIVERY.md` for states, limits, and the reproducible mock outage demonstration.
 
 ## GENESIS relationship
 

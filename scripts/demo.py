@@ -8,6 +8,8 @@ from datetime import UTC, datetime
 import httpx
 from common import ROOT, environment, local_ports
 
+from nexus import __version__
+
 
 def expect(response: httpx.Response, status: int = 200):
     if response.status_code != status:
@@ -59,6 +61,10 @@ def run_scenario(scenario="memory-pressure", quiet=False):
             time.sleep(0.25)
         else:
             raise RuntimeError("All three local services must be running and healthy")
+        if expect(nexus.get("/health")).json().get("itsm_mode") != "mock":
+            raise RuntimeError(
+                "The running controller must confirm mock ITSM before fault injection"
+            )
         if any(i["status"] != "resolved" for i in expect(nexus.get("/api/incidents")).json()):
             raise RuntimeError("Resolve the existing incident before starting a new demonstration")
         started = time.monotonic()
@@ -113,10 +119,13 @@ def run_scenario(scenario="memory-pressure", quiet=False):
         workflow = expect(nexus.get(path + "/verification")).json()
         if workflow["valid"] is not True:
             raise RuntimeError("Recorded workflow did not pass its invariant checks")
+        ticket_jobs = expect(nexus.get(path + "/tickets")).json()
+        if len(ticket_jobs) != 2 or any(job["status"] != "delivered" for job in ticket_jobs):
+            raise RuntimeError("Expected delivered create and recovery-note jobs")
         report = {
             "run_at": datetime.now(UTC).isoformat(),
             "scenario": scenario,
-            "version": "0.2.0",
+            "version": __version__,
             "scope": "single local synthetic incident, real HTTP, mock ServiceNow",
             "measurements": {
                 "injection_to_observed_incident_seconds": round(detected_seconds, 4),
@@ -133,10 +142,12 @@ def run_scenario(scenario="memory-pressure", quiet=False):
                 "inventory_healthy_after_recovery": True,
                 "correct_runbook_selected": True,
                 "workflow_invariants_passed": True,
+                "durable_ticket_jobs_delivered": True,
             },
             "incident": resolved,
             "audit": audit,
             "workflow_verification": workflow,
+            "ticket_jobs": ticket_jobs,
         }
         directory = ROOT / env.get("NEXUS_REPORT_DIR", "reports")
         directory.mkdir(parents=True, exist_ok=True)

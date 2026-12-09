@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.2
+separate approval, executes the action, verifies health, and records the outcome. Version 0.3
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -69,6 +69,8 @@ ordinary `.env` and database unchanged. No Docker or existing running services a
 python scripts/smoke.py
 # Also measure a healthy baseline and three extra trials per scenario:
 python scripts/smoke.py --benchmark-trials 3
+# Prove service recovery survives a deliberately failed mock ticket delivery:
+python scripts/smoke.py --ticket-failure
 ```
 
 Reports and service logs are saved under `reports/smoke-<run-id>/`. To benchmark an already running
@@ -77,6 +79,11 @@ min/median/mean/max and nearest-rank p95, runbook selections, and policy checks.
 is measured separately from execution/verification; scripted approval contains no human decision delay.
 A six-second healthy baseline reports its probe count and any new incidents. Small local trial sets
 do not establish production diagnostic accuracy, an MTTR improvement, or an SLA.
+
+The ticket-outage demo injects one mock-only delivery failure, proves it is not automatically
+replayed, recovers the service while its recovery note waits, then exercises an operator-reviewed
+retry and ordered note delivery. It makes no ServiceNow network calls. Durable jobs survive restart;
+uncertain or interrupted attempts require review. See [delivery states and retry contract](docs/TICKET_DELIVERY.md).
 
 ## Quick start: Docker Compose
 
@@ -130,10 +137,13 @@ role separation; this is not enterprise identity management or proof of two inde
 | `GET /api/incidents/{id}` | Operator or approver | Evidence, plan, approval, verification |
 | `GET /api/incidents/{id}/trace` | Operator or approver | Versioned incident/event export |
 | `GET /api/incidents/{id}/verification` | Operator or approver | Audit workflow consistency checks |
+| `GET /api/incidents/{id}/tickets` | Operator or approver | Durable delivery status, attempts, and errors |
 | `GET /api/audit?incident_id={id}` | Operator or approver | Ordered audit events |
 | `POST /api/scan` | Operator | Manual additional observation |
 | `POST /api/incidents/{id}/approve` | Approver | Body: `{"plan_id":"..."}` |
 | `POST /api/incidents/{id}/remediate` | Operator | Body below |
+| `POST /api/incidents/{id}/tickets/retry` | Operator | Reviewed retry of a job awaiting review |
+| `POST /api/tickets/flush` | Operator | Dispatch up to two eligible pending jobs; never replay review jobs |
 
 Incident history accepts `limit` (default 100, maximum 500) and `offset` (default 0), newest first.
 Audit reads accept the same parameters with a default limit of 200 and increasing event sequence.
@@ -192,12 +202,18 @@ Mock mode is the default and makes **no ServiceNow network calls**. The optional
 supports incident creation and recovery work notes; it does not claim licensed ITOM/CMDB integration
 or set ServiceNow incident resolution fields. See [adapter setup](docs/SERVICENOW.md). Real adapter
 calls require explicit sandbox configuration and are not needed for the MVP demo.
+Ticket creation and recovery-note intents are stored in the same SQLite transactions as their
+incident events. The first attempt runs inline; a single background worker resumes never-started
+pending work. Failed or interrupted deliveries are not automatically repeated. Retrying a review job
+requires `{"operation":"create","acknowledge_possible_duplicate":true}` (or `recovery_note`) after
+checking whether the earlier request already succeeded. Delivered jobs cannot be retried, and jobs
+are bound to the original adapter instance. Exactly-once external delivery is not claimed.
 
 ## Repository guide and scope
 
 - [`nexus/`](nexus/): controller API, deterministic engine, SQLite audit, demo client, ITSM adapters.
 - [`demo_service/`](demo_service/): order API, inventory dependency, and constrained fault controls.
-- [`scripts/`](scripts/): credential generation, local launcher, smoke test, benchmarks, trace checker.
+- [`scripts/`](scripts/): credential generation, local launcher, incident and ticket-outage demos, benchmarks, trace checker.
 - [`tests/`](tests/): isolated tests; no external infrastructure required.
 - [Architecture and state model](docs/ARCHITECTURE.md)
 - [Safety boundaries and limitations](docs/SAFETY.md)

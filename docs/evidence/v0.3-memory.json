@@ -1,0 +1,613 @@
+{
+  "run_at": "2026-12-09T15:44:19.500619+00:00",
+  "scenario": "memory-pressure",
+  "version": "0.3.0",
+  "scope": "single local synthetic incident, real HTTP, mock ServiceNow",
+  "measurements": {
+    "injection_to_observed_incident_seconds": 3.1049,
+    "execution_request_to_verified_response_seconds": 0.6744,
+    "approval_request_to_response_seconds": 0.0066,
+    "injection_to_verified_recovery_seconds": 3.7992,
+    "verified_samples": 3
+  },
+  "checks": {
+    "unapproved_execution_blocked": true,
+    "dry_run_unchanged": true,
+    "duplicate_execution_blocked": true,
+    "orders_healthy_after_recovery": true,
+    "inventory_healthy_after_recovery": true,
+    "correct_runbook_selected": true,
+    "workflow_invariants_passed": true,
+    "durable_ticket_jobs_delivered": true
+  },
+  "incident": {
+    "id": "83f40a2f-c463-4362-9a17-870a00945a33",
+    "service": "demo-orders",
+    "status": "resolved",
+    "created_at": "2026-12-09T15:44:18.795434+00:00",
+    "resolved_at": "2026-12-09T15:44:19.488073+00:00",
+    "diagnosis": "Synthetic memory pressure in demo-orders: repeated health and order HTTP 503, memory >=90%, active fault identifier, and allocation-guard log agree. This identifies the injected demo fault; it is not a real memory-leak diagnosis.",
+    "evidence": [
+      {
+        "observed_at": "2026-12-09T15:44:16.788533+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+          "fault": "memory_pressure",
+          "memory_percent": 96.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T15:44:18.795354+00:00",
+        "health_status": 503,
+        "order_status": 503,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+          "fault": "memory_pressure",
+          "memory_percent": 96.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      }
+    ],
+    "plan": {
+      "id": "d96a5de2-0580-44eb-965e-6cd141663177",
+      "action": "restore_demo_memory",
+      "target": "demo-orders",
+      "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+      "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+      "order_boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+      "dependency_boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+      "description": "Clear the injected memory-pressure flag in the isolated demo service"
+    },
+    "approval": null,
+    "verification": [
+      {
+        "observed_at": "2026-12-09T15:44:19.041344+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T15:44:19.263057+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      },
+      {
+        "observed_at": "2026-12-09T15:44:19.488021+00:00",
+        "health_status": 200,
+        "order_status": 200,
+        "telemetry": {
+          "service": "demo-orders",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "fault_id": null,
+          "fault": null,
+          "memory_percent": 24.0,
+          "logs": [
+            "demo service started",
+            "allocation_guard: synthetic memory pressure",
+            "recovery: synthetic memory pressure cleared"
+          ]
+        },
+        "dependency": {
+          "health_status": 200,
+          "stock_status": 200,
+          "telemetry": {
+            "service": "demo-inventory",
+            "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+            "fault_id": null,
+            "fault": null,
+            "logs": [
+              "inventory service started"
+            ]
+          },
+          "errors": []
+        },
+        "order_error": null,
+        "errors": []
+      }
+    ],
+    "ticket": {
+      "mode": "mock",
+      "number": "MOCK-83f40a2f",
+      "sys_id": "83f40a2f-c463-4362-9a17-870a00945a33"
+    },
+    "ticket_error": null,
+    "recovery_kind": "approved_remediation"
+  },
+  "audit": [
+    {
+      "seq": 1,
+      "at": "2026-12-09T15:44:18.795545+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "monitor",
+      "event": "incident_detected",
+      "detail": {
+        "known_fault": true,
+        "plan": {
+          "id": "d96a5de2-0580-44eb-965e-6cd141663177",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "order_boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "dependency_boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "evidence": [
+          {
+            "observed_at": "2026-12-09T15:44:16.788533+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+              "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+              "fault": "memory_pressure",
+              "memory_percent": 96.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T15:44:18.795354+00:00",
+            "health_status": 503,
+            "order_status": 503,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+              "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+              "fault": "memory_pressure",
+              "memory_percent": 96.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "seq": 2,
+      "at": "2026-12-09T15:44:18.795605+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_queued",
+      "detail": {
+        "job_id": "05340b6c-6117-4b01-bcee-d85f74e1924e",
+        "operation": "create",
+        "status": "pending"
+      }
+    },
+    {
+      "seq": 3,
+      "at": "2026-12-09T15:44:18.796051+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_delivery_started",
+      "detail": {
+        "job_id": "05340b6c-6117-4b01-bcee-d85f74e1924e",
+        "operation": "create"
+      }
+    },
+    {
+      "seq": 4,
+      "at": "2026-12-09T15:44:18.796241+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_created",
+      "detail": {
+        "job_id": "05340b6c-6117-4b01-bcee-d85f74e1924e",
+        "operation": "create",
+        "error": null
+      }
+    },
+    {
+      "seq": 5,
+      "at": "2026-12-09T15:44:18.802696+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "A separate approver must approve this exact plan"
+      }
+    },
+    {
+      "seq": 6,
+      "at": "2026-12-09T15:44:18.809200+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "local-operator",
+      "event": "dry_run",
+      "detail": {
+        "plan_id": "d96a5de2-0580-44eb-965e-6cd141663177",
+        "action": "restore_demo_memory"
+      }
+    },
+    {
+      "seq": 7,
+      "at": "2026-12-09T15:44:18.816385+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "local-approver",
+      "event": "plan_approved",
+      "detail": {
+        "plan_id": "d96a5de2-0580-44eb-965e-6cd141663177",
+        "plan": {
+          "id": "d96a5de2-0580-44eb-965e-6cd141663177",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "order_boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "dependency_boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "d96a5de2-0580-44eb-965e-6cd141663177",
+          "approved_at": "2026-12-09T15:44:18.816271+00:00"
+        }
+      }
+    },
+    {
+      "seq": 8,
+      "at": "2026-12-09T15:44:18.823488+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "local-operator",
+      "event": "remediation_started",
+      "detail": {
+        "action": "restore_demo_memory",
+        "plan": {
+          "id": "d96a5de2-0580-44eb-965e-6cd141663177",
+          "action": "restore_demo_memory",
+          "target": "demo-orders",
+          "fault_id": "63ede206-a6e1-4274-9934-693e4c1f903f",
+          "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "order_boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+          "dependency_boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+          "description": "Clear the injected memory-pressure flag in the isolated demo service"
+        },
+        "approval": {
+          "actor": "local-approver",
+          "plan_id": "d96a5de2-0580-44eb-965e-6cd141663177",
+          "approved_at": "2026-12-09T15:44:18.816271+00:00"
+        },
+        "policy": {
+          "approval_ttl_seconds": 300,
+          "verification_samples": 3
+        }
+      }
+    },
+    {
+      "seq": 9,
+      "at": "2026-12-09T15:44:19.488206+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "verifier",
+      "event": "recovery_verified",
+      "detail": {
+        "kind": "approved_remediation",
+        "required_samples": 3,
+        "verification": [
+          {
+            "observed_at": "2026-12-09T15:44:19.041344+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T15:44:19.263057+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          },
+          {
+            "observed_at": "2026-12-09T15:44:19.488021+00:00",
+            "health_status": 200,
+            "order_status": 200,
+            "telemetry": {
+              "service": "demo-orders",
+              "boot_id": "609c93c0-b45f-4458-8087-ef863b34aa59",
+              "fault_id": null,
+              "fault": null,
+              "memory_percent": 24.0,
+              "logs": [
+                "demo service started",
+                "allocation_guard: synthetic memory pressure",
+                "recovery: synthetic memory pressure cleared"
+              ]
+            },
+            "dependency": {
+              "health_status": 200,
+              "stock_status": 200,
+              "telemetry": {
+                "service": "demo-inventory",
+                "boot_id": "e8fb1262-61c3-4387-b969-fbac4a9069a5",
+                "fault_id": null,
+                "fault": null,
+                "logs": [
+                  "inventory service started"
+                ]
+              },
+              "errors": []
+            },
+            "order_error": null,
+            "errors": []
+          }
+        ]
+      }
+    },
+    {
+      "seq": 10,
+      "at": "2026-12-09T15:44:19.488374+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_queued",
+      "detail": {
+        "job_id": "1240dcfe-0b8e-4058-be0e-000c184bcb08",
+        "operation": "recovery_note",
+        "status": "pending"
+      }
+    },
+    {
+      "seq": 11,
+      "at": "2026-12-09T15:44:19.489490+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_delivery_started",
+      "detail": {
+        "job_id": "1240dcfe-0b8e-4058-be0e-000c184bcb08",
+        "operation": "recovery_note"
+      }
+    },
+    {
+      "seq": 12,
+      "at": "2026-12-09T15:44:19.489924+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "itsm",
+      "event": "ticket_recovery_noted",
+      "detail": {
+        "job_id": "1240dcfe-0b8e-4058-be0e-000c184bcb08",
+        "operation": "recovery_note",
+        "error": null
+      }
+    },
+    {
+      "seq": 13,
+      "at": "2026-12-09T15:44:19.495588+00:00",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "actor": "local-operator",
+      "event": "policy_denied",
+      "detail": {
+        "reason": "Unknown, stale, or completed plan"
+      }
+    }
+  ],
+  "workflow_verification": {
+    "valid": true,
+    "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+    "incident_status": "resolved",
+    "events_checked": 13,
+    "executions_checked": 1,
+    "recoveries_checked": 1,
+    "violations": [],
+    "scope": "application audit consistency; not tamper proof"
+  },
+  "ticket_jobs": [
+    {
+      "id": "05340b6c-6117-4b01-bcee-d85f74e1924e",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "operation": "create",
+      "adapter_identity": "mock:local",
+      "status": "delivered",
+      "attempts": 1,
+      "created_at": "2026-12-09T15:44:18.795580+00:00",
+      "updated_at": "2026-12-09T15:44:18.796222+00:00",
+      "result": {
+        "mode": "mock",
+        "number": "MOCK-83f40a2f",
+        "sys_id": "83f40a2f-c463-4362-9a17-870a00945a33"
+      },
+      "error": null
+    },
+    {
+      "id": "1240dcfe-0b8e-4058-be0e-000c184bcb08",
+      "incident_id": "83f40a2f-c463-4362-9a17-870a00945a33",
+      "operation": "recovery_note",
+      "adapter_identity": "mock:local",
+      "status": "delivered",
+      "attempts": 1,
+      "created_at": "2026-12-09T15:44:19.488255+00:00",
+      "updated_at": "2026-12-09T15:44:19.489901+00:00",
+      "result": {
+        "noted": true
+      },
+      "error": null
+    }
+  ]
+}

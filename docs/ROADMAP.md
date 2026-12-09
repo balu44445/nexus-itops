@@ -24,13 +24,21 @@ integration or formal proof. See `VALIDATION.md` for observed tests and measured
 History APIs now have validated pagination, while metrics use SQL aggregates instead of loading
 all incident/event documents. Per-incident trace export keeps the complete event sequence.
 
+## Increment 3: durable ticket delivery
+
+Implemented: transactional SQLite delivery intents, unique create/recovery-note jobs, a pending-job
+worker, interruption recovery into review, ordered note delivery, explicit operator retry with
+duplicate acknowledgement, adapter-instance binding, queue metrics, and a mock-only HTTP outage demo.
+Delivery metadata cannot replace newer incident state. Verified service recovery stays resolved if
+subsequent ticket delivery is interrupted or fails. See `TICKET_DELIVERY.md` and the validation record.
+
 ## Next increments
 
 1. **Broader evaluation:** extend controlled trials, negative cases, transient network behavior, and
    repeated healthy observation windows. The current small sample does not establish general
    diagnostic accuracy. Scripted approval latency is not human decision time.
 2. **Durable coordination:** database migrations, execution leases, idempotent action records, worker
-   recovery, audit retention, and a ticket outbox with reconciliation.
+   recovery, audit retention, and external ticket reconciliation beyond acknowledged retries.
 3. **Observability:** optional Prometheus/Grafana profile and structured request logs, followed by
    trace correlation. Keep the current laptop quick start available.
 4. **Policy and workflow verification:** enterprise identity and policy-as-code in a separate sandbox;
@@ -52,8 +60,8 @@ Tailor future resume statements to an actual JD and retained execution evidence.
 | Python API engineering | FastAPI services, typed inputs, HTTP clients, lifecycle monitor | Local single-worker MVP |
 | Incident operations | Repeated probes, independent dependency evidence, deduplication, verification | Two controlled fault families |
 | Automation safety | Distinct role credentials, plan-bound approval, dry-run, allowlist | Demo identities, no SSO/OPA |
-| Persistence and audit | SQLite transactions, durable incident history, sequential events | Local storage, no tamper-proof claim |
-| ServiceNow integration | Mock mode and Table API POST/PATCH adapter contract | Live instance untested; no ITOM/CMDB claim |
+| Persistence and audit | Atomic incident/audit/delivery intents, persistent jobs, reviewed interruption handling | Local single-worker storage; no tamper-proof claim |
+| ServiceNow integration | Mock mode, durable ordered delivery, Table API POST/PATCH contract | Live instance untested; no exactly-once/ITOM/CMDB claim |
 | Containers and delivery | Dockerfile, Compose lab, GitHub Actions workflow | Configured; report actual runtime/CI validation separately |
 | Verification | Both flows, policy/state/failure tests, trace consistency checks | Local tests and recorded events; no formal-proof claim |
 | Operational measurement | Repeated trials, healthy baseline, retained samples and latency summaries | Small local sample; no production MTTR or accuracy claim |

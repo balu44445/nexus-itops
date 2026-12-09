@@ -17,6 +17,8 @@ from uuid import uuid4
 import httpx
 from common import ROOT, environment
 
+from nexus import __version__
+
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
@@ -26,9 +28,16 @@ def main():
         default=0,
         help="Optional additional trials per scenario (0-20)",
     )
+    parser.add_argument(
+        "--ticket-failure",
+        action="store_true",
+        help="Demonstrate recovery while one mock ticket delivery fails",
+    )
     args = parser.parse_args()
     if not 0 <= args.benchmark_trials <= 20:
         parser.error("Use 0-20 benchmark trials")
+    if args.ticket_failure and args.benchmark_trials:
+        parser.error("Run the ticket-failure demo separately from the benchmark")
     run_id = str(uuid4())
     directory = ROOT / "reports" / f"smoke-{run_id}"
     directory.mkdir(parents=True)
@@ -44,6 +53,7 @@ def main():
                 "NEXUS_POLL_SECONDS": "2",
                 "NEXUS_MONITOR_ENABLED": "true",
                 "SERVICENOW_MODE": "mock",
+                "SERVICENOW_MOCK_CREATE_FAILURES": "1" if args.ticket_failure else "0",
             }
         )
         # Reserve distinct ephemeral loopback ports, releasing immediately before startup.
@@ -76,9 +86,17 @@ def main():
                         raise RuntimeError(
                             f"Isolated lab failed to start; see {directory / 'services.log'}"
                         )
-                for scenario in ["memory-pressure", "dependency-outage"]:
+                commands = (
+                    [[sys.executable, "scripts/outbox_demo.py"]]
+                    if args.ticket_failure
+                    else [
+                        [sys.executable, "scripts/demo.py", "--scenario", scenario]
+                        for scenario in ["memory-pressure", "dependency-outage"]
+                    ]
+                )
+                for command in commands:
                     subprocess.run(
-                        [sys.executable, "scripts/demo.py", "--scenario", scenario],
+                        command,
                         env=env,
                         cwd=ROOT,
                         check=True,
@@ -100,8 +118,13 @@ def main():
                 report = {
                     "run_at": datetime.now(UTC).isoformat(),
                     "run_id": run_id,
+                    "version": __version__,
                     "scope": "isolated real local HTTP; mock ServiceNow",
-                    "scenarios": ["memory-pressure", "dependency-outage"],
+                    "scenarios": (
+                        ["memory-pressure-with-mock-ticket-failure"]
+                        if args.ticket_failure
+                        else ["memory-pressure", "dependency-outage"]
+                    ),
                     "benchmark_trials_per_scenario": args.benchmark_trials,
                     "status": "passed",
                 }

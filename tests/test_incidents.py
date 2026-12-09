@@ -28,15 +28,22 @@ def test_first_end_to_end_incident(lab):
     events = lab["api"].get("/api/audit", headers=OP).json()
     assert [e["event"] for e in events] == [
         "incident_detected",
+        "ticket_queued",
+        "ticket_delivery_started",
         "ticket_created",
         "policy_denied",
         "dry_run",
         "plan_approved",
         "remediation_started",
         "recovery_verified",
+        "ticket_queued",
+        "ticket_delivery_started",
         "ticket_recovery_noted",
     ]
-    assert events[4]["actor"] != events[5]["actor"]
+    assert (
+        next(e for e in events if e["event"] == "plan_approved")["actor"]
+        != next(e for e in events if e["event"] == "remediation_started")["actor"]
+    )
     metrics = lab["api"].get("/metrics").text
     assert "nexus_recoveries_verified_total 1" in metrics
 

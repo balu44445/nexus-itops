@@ -9,6 +9,7 @@ import httpx
 from common import ROOT, environment, local_ports
 from demo import run_scenario
 
+from nexus import __version__
 from nexus.measurements import summarize
 
 
@@ -72,7 +73,7 @@ def main():
     groups = summarize(reports)
     result = {
         "run_at": datetime.now(UTC).isoformat(),
-        "version": "0.2.0",
+        "version": __version__,
         "scope": "local synthetic trials, automatic detector, scripted separate-role approval",
         "limitations": "Small local sample; not production MTTR, accuracy, or an SLA. "
         "Total recovery includes scripted policy checks; approval has no human delay.",

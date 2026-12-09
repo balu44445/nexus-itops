@@ -54,6 +54,7 @@ services:
       NEXUS_MONITOR_ENABLED: "true"
       # Compose is deliberately mock-only; use the Python launcher for an opt-in PDI adapter.
       SERVICENOW_MODE: mock
+      SERVICENOW_MOCK_CREATE_FAILURES: ${SERVICENOW_MOCK_CREATE_FAILURES:-0}
     ports:
       - "127.0.0.1:8000:8000"
     volumes:

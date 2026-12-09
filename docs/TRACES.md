@@ -5,7 +5,7 @@
 ```json
 {
   "schema": "nexus.trace.v1",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "incident": {"id": "...", "status": "..."},
   "events": [{"seq": 1, "at": "UTC ISO timestamp", "incident_id": "...",
               "actor": "monitor", "event": "incident_detected", "detail": {}}]
@@ -26,6 +26,8 @@ read the trace; neither read operation approves or executes anything.
 | `recovery_verified` | Recovery kind, required sample count, all verification observations |
 | `policy_denied` / `dry_run` | Reason or preview identity; no target mutation |
 | `remediation_failed` / `verification_failed` / `execution_interrupted` | Failed or ambiguous outcome; no successful resolution claim |
+| `ticket_queued` / `ticket_delivery_started` | Durable job intent and claimed delivery attempt |
+| `ticket_sync_failed` / `ticket_retry_authorized` | Review requirement and explicit retry acknowledgement |
 
 Sequence numbers are global database event positions. A trace's values may have gaps but must
 increase. Diagnostic plans remain bound to action, target, fault ID, and order/inventory boot IDs.
@@ -62,6 +64,9 @@ External recovery requires healthy evidence but no prior approved execution.
 The original v0.1 incident documents remain readable. They lack dependency and recorded policy
 evidence required by the current checker, so it does not certify those legacy traces. Regenerate a
 current demo for the full contract. Retained v0.1 evidence remains explicitly labeled as historical.
+Version 0.2 service-workflow traces remain checkable; version 0.3 adds ticket-delivery events without
+changing the `nexus.trace.v1` envelope. Service-workflow validity does not certify external ticket
+delivery or provenance. Inspect the separate durable job statuses for delivery outcomes.
 
 The checker is a NEXUS component, not a GENESIS integration or a formal verification engine.
 No existing GENESIS code or interface was supplied. A future adapter can map this envelope to

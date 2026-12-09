@@ -52,6 +52,13 @@ The offline trace checker validates recorded workflow consistency. It cannot det
 rewrite of the local database or report, prove that events originated from this application, or
 replace an external audit anchor. A valid pending trace does not mean the incident has recovered.
 
+Ticket jobs are durable but do not establish exactly-once external delivery. Never-started pending
+jobs may be dispatched after restart; a previously attempted or interrupted request enters review.
+Operator retry requires explicit duplicate acknowledgement. Changing adapters or instances cannot
+redirect a queued job or recovery note. Legacy REST ticket references without a recorded original
+instance are blocked from automatic patching. Existing history is readable; old delivery intents
+are not retroactively created. The worker and its in-memory lock are single-process controls.
+
 ## Optional ServiceNow sandbox
 
 `SERVICENOW_SANDBOX_ACK=sandbox-only` is an explicit operator assertion. A hostname cannot prove
