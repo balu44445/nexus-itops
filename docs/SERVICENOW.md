@@ -15,7 +15,7 @@ SERVICENOW_TOKEN=<sandbox OAuth bearer token>
 SERVICENOW_SANDBOX_ACK=sandbox-only
 ```
 
-The token must already have permission to create and update sandbox incident records. Token
+The token must already have permission to read, create, and update sandbox incident records. Token
 acquisition and refresh are outside this increment. An HTTPS `*.service-now.com` origin with no
 credentials, path, query, or fragment is required. The sandbox acknowledgement is operator-supplied;
 the program cannot independently identify production versus development from an instance hostname.
@@ -26,13 +26,15 @@ The adapter uses:
   NEXUS incident UUID in `correlation_id`.
 - `PATCH /api/now/table/incident/{sys_id}`: verified recovery in work notes. It does not set ServiceNow
   resolution state, which may need instance-specific closure fields and policy.
+- `GET /api/now/table/incident`: bounded correlation lookup with only `sys_id`, `number`, and
+  `correlation_id`. Lookup never follows a returned next-page link or creates a record.
 
 `ticket_error` and `ticket_sync_failed` expose integration failures without leaking tokens or response
 bodies. Delivery intents are durable SQLite jobs. Never-started pending work can be dispatched after
 restart, but an attempted request is not automatically replayed. A timed-out POST may have created
 the external record; inspect the sandbox using the correlation ID before authorizing a retry.
-See [delivery states and retry contract](TICKET_DELIVERY.md). Exactly-once delivery and automatic
-external reconciliation are not implemented.
+See [delivery states](TICKET_DELIVERY.md) and [operator-confirmed reconciliation](RECONCILIATION.md).
+Exactly-once delivery and automatic external reconciliation are not claimed.
 
 The automated `scripts/demo.py` intentionally refuses REST mode. For a sandbox adapter exercise,
 use the API explorer with local credentials to inject, scan, approve, and remediate. That opt-in sends
@@ -47,5 +49,11 @@ an isolated mock-only lab, deliberately fails one mock create, verifies local re
 ticket is blocked, and completes a reviewed retry. `SERVICENOW_MOCK_CREATE_FAILURES` accepts 0-5
 mock create failures (default 0); the normal smoke harness explicitly sets it to 0. The failure demo
 sets it to 1. This simulates a delivery outage without contacting an external ServiceNow instance.
+
+`python scripts/smoke.py --ticket-reconciliation` instead saves a mock record and loses its
+acknowledgement. The mock ledger is separate from delivery intent storage and can persist across
+controller restarts; the isolated harness puts both databases in its temporary directory. The demo
+attaches the existing record after preview and fresh-ID confirmation, with one original create
+attempt. `SERVICENOW_MOCK_LOST_CREATE_ACKS` controls 0-5 such injected acknowledgement losses.
 
 Official reference: [ServiceNow Table API](https://www.servicenow.com/docs/r/api-reference/rest-apis/c_TableAPI.html).

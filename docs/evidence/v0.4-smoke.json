@@ -1,0 +1,12 @@
+{
+  "run_at": "2026-12-09T16:25:35.779481+00:00",
+  "run_id": "d894cd8a-5741-44c1-8fae-3073a22402ee",
+  "version": "0.4.0",
+  "scope": "isolated real local HTTP; mock ServiceNow",
+  "scenarios": [
+    "memory-pressure",
+    "dependency-outage"
+  ],
+  "benchmark_trials_per_scenario": 3,
+  "status": "passed"
+}

@@ -20,6 +20,7 @@ jobs:
       - run: python -m pytest -q --junitxml=reports/pytest.xml
       - run: python scripts/smoke.py
       - run: python scripts/smoke.py --ticket-failure
+      - run: python scripts/smoke.py --ticket-reconciliation
       - uses: actions/upload-artifact@v4
         if: always()
         with:

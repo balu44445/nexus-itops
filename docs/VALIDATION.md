@@ -1,112 +1,90 @@
-# Validation record — v0.3
+# Validation record — v0.4
 
-Performed December 9, 2026 (America/New_York). Evidence timestamps use UTC. These are measured local
-results from controlled synthetic scenarios, not production reliability or performance claims.
+Performed December 9, 2026 (America/New_York). Evidence timestamps use UTC. All operational results
+below describe controlled local scenarios and mock ITSM; live ServiceNow is untested.
 
-## Automated tests and quality checks
+## Automated tests
 
-- Python 3.13.11, macOS arm64, isolated environment with pinned dependencies.
-- Final `python -m pytest -q`: **118 passed, 0 failed, 0 skipped**, in **3.09 seconds** overall.
-- `python -m ruff check .`: passed; Python sources were formatted.
-- `python -m compileall -q nexus demo_service scripts tests`: passed.
-- `python -m pip check`: no broken requirements.
+- Python 3.13.11, macOS arm64, pinned dependencies in an isolated environment.
+- **142 passed, 0 failures, 0 errors, 0 skipped**. The console test run took 3.91 seconds.
+- Ruff code checks and formatting passed; Python sources compiled; `pip check` reported no broken requirements.
+- One upstream Starlette TestClient deprecation warning remains about the future `httpx2` transition.
 
-The [retained test summary](evidence/v0.3-tests.json) contains counts and the JUnit suite duration,
-which differs slightly from the console's overall duration. One upstream Starlette TestClient
-warning remains about the future `httpx2` transition; it does not affect the passing results.
+The [test summary](evidence/v0.4-tests.json) retains counts and JUnit duration. Existing service,
+policy, verification, persistence, delivery, trace, and metrics cases still pass. New cases cover
+single/missing/duplicate matches, inconsistent counts/pagination, wrong mode/correlation/origin,
+lookup errors, role and expected-ID gates, stale previews, concurrent attach, atomic note activation,
+mock ledger reopen, bounded REST reads, and encoded-query injection prevention.
 
-Coverage includes both fault families, overlapping/unknown failures, stale plans and instances,
-roles/approval expiry, dry-run, concurrency and duplicate actions, health verification, persistence,
-pagination and metrics, trace consistency, ServiceNow request contracts, and durable delivery states.
-The queue tests also check atomic rollback, reopen/background draining, interrupted/cancelled calls,
-no automatic replay, reviewed retry, note ordering, adapter/legacy-origin protection, and preservation
-of verified incident state when later delivery fails.
+## Live local HTTP runs
 
-## Real local HTTP demonstrations
+Three isolated runners passed and stopped their owned processes:
 
-`python scripts/smoke.py --benchmark-trials 3` started its own three-service lab on temporary loopback
-ports with temporary credentials/database, ran both normal scenarios, then measured six extra trials.
-`python scripts/smoke.py --ticket-failure` independently ran the delivery-outage scenario. Both runners
-passed and stopped their owned processes. The ordinary `.env` and database were left unchanged.
+- Normal memory-pressure and inventory-outage demonstrations, then six benchmark trials:
+  [smoke metadata](evidence/v0.4-smoke.json), [memory evidence](evidence/v0.4-memory.json),
+  [dependency evidence](evidence/v0.4-dependency.json).
+- A deliberately failed mock create followed by reviewed retry:
+  [evidence](evidence/v0.4-ticket-failure.json), [smoke metadata](evidence/v0.4-ticket-failure-smoke.json).
+- A saved mock record whose create acknowledgement was deliberately lost, followed by preview and
+  existing-ticket attachment: [reconciliation evidence](evidence/v0.4-reconciliation.json),
+  [smoke metadata](evidence/v0.4-reconciliation-smoke.json).
 
-The retained records are:
+Each lab used separate temporary credentials, ports, controller database, and mock-record ledger.
+The normal environment/database was left unchanged. The running controller confirmed mock mode
+before injection; no ServiceNow network calls occurred.
 
-- [Memory-pressure incident](evidence/v0.3-memory.json).
-- [Inventory dependency incident](evidence/v0.3-dependency.json).
-- [Normal smoke metadata](evidence/v0.3-smoke.json).
-- [Mock ticket-outage evidence](evidence/v0.3-ticket-failure.json).
-- [Ticket-outage smoke metadata](evidence/v0.3-ticket-failure-smoke.json).
+## Lost-acknowledgement reconciliation
 
-The normal runs verified automatic detection, denied unapproved execution, unchanged dry-run,
-approved recovery, three healthy samples from the planned instances, denied duplicate execution,
-passing recorded workflow checks, and delivered create/note jobs. Both used mock ITSM and made no
-ServiceNow network calls.
+The mock saved one ticket and lost its response. Local service recovery passed while ticket delivery
+remained in review and its note waited for a reference. A repeat create was blocked by the existing
+visible correlation match. Preview left the job unchanged; wrong-role and wrong-ID attachment were
+rejected. The operator attached the fresh expected match and the waiting note was delivered.
 
-## Ticket-outage and reviewed retry
-
-The mock adapter deliberately failed its first create. The HTTP demo observed a job requiring review
-with one claimed attempt, then proved a flush did not replay it. The service recovered with its ticket
-still undelivered; the note remained `waiting_for_create`. Missing acknowledgement and a wrong role
-were rejected. An acknowledged operator retry delivered the create, then a single note; a further
-retry of the delivered job was rejected. The incident stayed resolved and its workflow checks passed.
-
-The retained report includes the actual initial/waiting/final job snapshots, audit events, checks,
-and incident evidence. This is a simulated mock delivery failure, not an observed live ServiceNow
-outage. Restart/cancellation cases are covered by isolated tests, rather than claimed as live
-ServiceNow restart experiments.
+The retained final job counts are **one create attempt and one note attempt**. No second create
+was dispatched. The report retains the preview/attachment responses, initial/waiting/final jobs,
+incident, audit, and successful service-workflow check. This is a controlled mock acknowledgement
+loss, not a live ServiceNow outage or an exactly-once guarantee.
 
 ## Repeated local benchmark
 
-The [full benchmark report](evidence/v0.3-benchmark.json) retains six raw trials and their audit,
-verification samples, durable job states, and distributions.
+The [benchmark report](evidence/v0.4-benchmark.json) includes six raw trials and their service and
+job evidence, sample counts, timing distributions, and checks.
 
-| Scenario | Trials resolved | Correct runbook selections | Median observed detection | Median execution + verification |
+| Scenario | Resolved / trials | Correct runbook | Median observed detection | Median execution + verification |
 | --- | --- | --- | --- | --- |
-| Synthetic memory pressure | 3/3 | 3/3 | 3.3508 s | 0.6692 s |
-| Injected inventory outage | 3/3 | 3/3 | 3.3449 s | 0.6613 s |
+| Synthetic memory pressure | 3/3 | 3/3 | 3.1517 s | 0.6949 s |
+| Injected inventory outage | 3/3 | 3/3 | 3.3790 s | 0.6926 s |
 
-The healthy baseline lasted **6.0328 seconds**, included **23 healthy probe rounds**, and produced
-**0 new incidents**. All retained per-trial checks passed. Approval request time is recorded
-separately; approval was scripted with separate credentials and contains no human decision delay.
+A **6.0662-second** healthy baseline contained **23 probe rounds** and produced **0 new incidents**.
+All trial checks passed. Approval time is measured separately and uses scripted role credentials,
+with no human decision delay. Three trials per scenario are a small local sample; nearest-rank p95
+is the largest observed sample. These results do not establish general diagnostic accuracy, a
+production false-positive rate, MTTR improvement, performance under load, or an availability SLA.
 
-The report includes count, min/median/mean/max and nearest-rank p95. With three trials per scenario,
-p95 equals the largest sample. This small local set does not establish general diagnostic accuracy,
-a production false-positive rate, MTTR improvement, availability under load, or an SLA. Total recovery
-includes the scripted policy checks and dry-run requests documented in the report.
+## Workflow, configuration, and packaging
 
-## Workflow and delivery evidence
+The live demos checked recorded service workflows through the API. Reports can also be checked
+with `python scripts/verify_trace.py docs/evidence/v0.4-reconciliation.json`. Workflow consistency
+is separate from external delivery/provenance; see [trace contract](TRACES.md).
 
-The HTTP demos checked their recorded service workflows through the verification API. Current demo
-reports can also be checked offline:
+Compose/CI YAML, local documentation links, credential exclusion, source formatting, Git whitespace,
+and archive integrity are checked during packaging. Runtime databases, environment secrets, caches,
+and report directories are excluded; the selected synthetic evidence is intentionally retained.
+The CI workflow now includes the acknowledgement-loss demo but has not been executed remotely.
 
-```sh
-python scripts/verify_trace.py docs/evidence/v0.3-ticket-failure.json
-```
+## Validation limits
 
-`valid` describes recorded service-workflow consistency, not proof of external delivery. Job statuses
-are checked separately. The checker is not a formal proof, a cryptographic provenance system, or a
-live GENESIS integration. See [trace contract](TRACES.md) and [delivery contract](TICKET_DELIVERY.md).
-
-## Configuration and packaging
-
-Compose and CI YAML, local documentation links, generated-credential exclusion, Git whitespace,
-and the source archive were checked during packaging. Runtime reports, SQLite data, caches, `.env`,
-and virtual environments are excluded from Git/source packaging. Retained synthetic evidence is
-included intentionally. The CI workflow now runs both normal and ticket-outage smoke checks and
-uploads their reports, but remote CI has not been executed.
-
-## Checks not executed
-
-- Docker build/Compose runtime: the Docker executable target is unavailable here. Parsed YAML is
-  not container runtime verification.
-- Live ServiceNow: no real instance or credential was used. Authentication, instance ACLs, mandatory
-  fields, business rules, and real records remain untested. No ITOM/CMDB or exactly-once claim is made.
-- Python 3.11 and remote GitHub Actions: configured, not executed locally/remotely in this session.
-- Production/cloud workloads, real memory exhaustion, Kubernetes operations, distributed workers,
-  and load/scale testing: outside this validated local scope.
+- Docker/Compose runtime was not run; the executable was unavailable at the latest local check.
+- Live ServiceNow was not used. REST lookup is verified through an isolated mock HTTP transport;
+  actual instance ACLs, field permissions, business rules, pagination, and consistency remain untested.
+- A single visible correlation match is not global uniqueness/provenance proof. Read visibility,
+  external edits, and eventual consistency can hide or change records. See [reconciliation limits](RECONCILIATION.md).
+- Python 3.11 and remote GitHub Actions are configured, not executed here.
+- Production/cloud infrastructure, distributed workers, formal GENESIS integration, real memory
+  exhaustion, and scale/load testing remain outside this local MVP's validated scope.
 
 ## Earlier checkpoints
 
-The [v0.2 validation record](VALIDATION_V0_2.md) and [v0.1 record](VALIDATION_V0_1.md) retain their
-original results. Earlier documents remain readable; v0.1 traces lack the dependency/policy evidence
-needed for current full service-workflow checks. Historical missing delivery jobs are not replayed.
+Historical records remain available for [v0.3](VALIDATION_V0_3.md), [v0.2](VALIDATION_V0_2.md), and
+[v0.1](VALIDATION_V0_1.md). Old documents remain readable; missing historical delivery intents are
+not silently replayed and unknown legacy REST origins are not guessed.

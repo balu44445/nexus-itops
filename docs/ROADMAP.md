@@ -32,13 +32,29 @@ duplicate acknowledgement, adapter-instance binding, queue metrics, and a mock-o
 Delivery metadata cannot replace newer incident state. Verified service recovery stays resolved if
 subsequent ticket delivery is interrupted or fails. See `TICKET_DELIVERY.md` and the validation record.
 
-## Next increments
+## Increment 4: existing-ticket reconciliation
+
+Implemented: bounded correlation lookup, non-mutating preview, fresh expected-ID confirmation,
+operator-only attachment, atomic note activation, and lookup-before-create-retry. Ambiguous,
+missing, unreadable, or changed-origin records stay in review. A mock acknowledgement-loss demo
+proves an existing record can be attached with one original create attempt. Mock records can
+persist across controller adapter restarts. Live ServiceNow and global uniqueness remain unproven.
+
+## Immediate next milestones
+
+1. **Container and CI validation:** run the provided Compose stack, both Python CI versions, and
+   uploaded smoke artifacts in real runtimes. Docker is not available in the current environment;
+   remote GitHub Actions has not been run.
+2. **Operations console:** add a compact local view of service health, incident evidence, approval
+   state, delivery review, and audit history to support a short, reproducible demonstration.
+
+## Further increments
 
 1. **Broader evaluation:** extend controlled trials, negative cases, transient network behavior, and
    repeated healthy observation windows. The current small sample does not establish general
    diagnostic accuracy. Scripted approval latency is not human decision time.
 2. **Durable coordination:** database migrations, execution leases, idempotent action records, worker
-   recovery, audit retention, and external ticket reconciliation beyond acknowledged retries.
+   recovery, audit retention, and stronger external delivery consistency beyond visible-record checks.
 3. **Observability:** optional Prometheus/Grafana profile and structured request logs, followed by
    trace correlation. Keep the current laptop quick start available.
 4. **Policy and workflow verification:** enterprise identity and policy-as-code in a separate sandbox;

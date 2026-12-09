@@ -1,5 +1,6 @@
 """Prove local recovery survives one explicitly injected mock ITSM delivery failure."""
 
+import argparse
 import json
 import time
 from datetime import UTC, datetime
@@ -11,7 +12,7 @@ from demo import expect
 from nexus import __version__
 
 
-def main():
+def run_demo(reconcile_existing=False):
     env, ports = environment(), local_ports(environment())
     if env.get("SERVICENOW_MODE", "mock") != "mock":
         raise SystemExit("This demo requires mock mode; use scripts/smoke.py --ticket-failure.")
@@ -37,7 +38,15 @@ def main():
         if any(i["status"] != "resolved" for i in expect(nexus.get("/api/incidents")).json()):
             raise RuntimeError("Resolve the existing incident first")
         fault = expect(demo.post("/faults/memory-pressure")).json()
-        print("Injected local service fault; mock ticket delivery will fail once.", flush=True)
+        print(
+            "Injected local service fault; "
+            + (
+                "a mock create acknowledgement will be lost."
+                if reconcile_existing
+                else "mock ticket delivery will fail once."
+            ),
+            flush=True,
+        )
         deadline, incident = time.monotonic() + 30, None
         while time.monotonic() < deadline:
             for candidate in expect(nexus.get("/api/incidents")).json():
@@ -54,7 +63,8 @@ def main():
         if (
             len(initial_jobs) != 1
             or initial_jobs[0]["status"] != "needs_review"
-            or initial_jobs[0]["error"] != "MockDeliveryFailure"
+            or initial_jobs[0]["error"]
+            != ("MockAcknowledgementLost" if reconcile_existing else "MockDeliveryFailure")
         ):
             raise RuntimeError(
                 "Expected one explicitly failed mock create; use the isolated harness"
@@ -91,17 +101,50 @@ def main():
             ),
             403,
         )
-        expect(
-            nexus.post(
-                path + "/tickets/retry",
-                json={"operation": "create", "acknowledge_possible_duplicate": True},
+        reconciliation = None
+        if reconcile_existing:
+            expect(
+                nexus.post(
+                    path + "/tickets/retry",
+                    json={"operation": "create", "acknowledge_possible_duplicate": True},
+                ),
+                409,
             )
-        )
+            preview_match = expect(nexus.post(path + "/tickets/reconcile", json={})).json()
+            if preview_match["attached"] or not preview_match["dry_run"]:
+                raise RuntimeError("Reconciliation preview changed delivery state")
+            if expect(nexus.get(path + "/tickets")).json()[0]["status"] != "needs_review":
+                raise RuntimeError("Preview must leave the uncertain create in review")
+            expected_id = preview_match["candidate"]["sys_id"]
+            expect(nexus.post(path + "/tickets/reconcile", headers=approver, json={}), 403)
+            expect(
+                nexus.post(
+                    path + "/tickets/reconcile",
+                    json={"dry_run": False, "expected_sys_id": "0" * 32},
+                ),
+                409,
+            )
+            attached = expect(
+                nexus.post(
+                    path + "/tickets/reconcile",
+                    json={"dry_run": False, "expected_sys_id": expected_id},
+                )
+            ).json()
+            if not attached["attached"] or attached["ticket"]["sys_id"] != expected_id:
+                raise RuntimeError("Expected attachment of the freshly verified existing ticket")
+            reconciliation = {"preview": preview_match, "attachment": attached}
+        else:
+            expect(
+                nexus.post(
+                    path + "/tickets/retry",
+                    json={"operation": "create", "acknowledge_possible_duplicate": True},
+                )
+            )
         expect(nexus.post("/api/tickets/flush"))
         final_jobs = expect(nexus.get(path + "/tickets")).json()
         if [j["status"] for j in final_jobs] != ["delivered", "delivered"] or [
             j["attempts"] for j in final_jobs
-        ] != [2, 1]:
+        ] != ([1, 1] if reconcile_existing else [2, 1]):
             raise RuntimeError(
                 "Expected reviewed create retry and a single delivered recovery note"
             )
@@ -120,7 +163,11 @@ def main():
             "run_at": datetime.now(UTC).isoformat(),
             "version": __version__,
             "scope": "real local HTTP, simulated service fault and mock ITSM delivery failure",
-            "scenario": "memory-pressure-with-mock-ticket-failure",
+            "scenario": (
+                "memory-pressure-with-lost-ticket-acknowledgement"
+                if reconcile_existing
+                else "memory-pressure-with-mock-ticket-failure"
+            ),
             "checks": {
                 "uncertain_delivery_not_replayed": True,
                 "unapproved_remediation_blocked": True,
@@ -140,14 +187,41 @@ def main():
             "audit": expect(nexus.get("/api/audit", params={"incident_id": incident["id"]})).json(),
             "workflow_verification": workflow,
         }
+        if reconcile_existing:
+            report["checks"].update(
+                {
+                    "existing_ticket_blocks_repeat_create": True,
+                    "reconcile_preview_unchanged": True,
+                    "expected_ticket_id_required": True,
+                    "reconcile_role_required": True,
+                    "attached_without_another_create": True,
+                }
+            )
+            report["reconciliation"] = reconciliation
         directory = ROOT / env.get("NEXUS_REPORT_DIR", "reports")
         directory.mkdir(parents=True, exist_ok=True)
-        destination = directory / f"ticket-failure-{incident['id']}.json"
+        prefix = "ticket-reconciliation" if reconcile_existing else "ticket-failure"
+        destination = directory / f"{prefix}-{incident['id']}.json"
         destination.write_text(json.dumps(report, indent=2) + "\n")
         print(
-            "Verified local recovery during the mock outage, reviewed retry, and ordered delivery."
+            "Verified local recovery and "
+            + (
+                "existing-ticket attachment without another create."
+                if reconcile_existing
+                else "reviewed retry and ordered delivery."
+            )
         )
         print(f"Evidence: {destination}")
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--reconcile",
+        action="store_true",
+        help="Find and attach a mock ticket after losing its create acknowledgement",
+    )
+    run_demo(parser.parse_args().reconcile)
 
 
 if __name__ == "__main__":

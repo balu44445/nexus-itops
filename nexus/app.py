@@ -1,6 +1,7 @@
 import asyncio
 import secrets
 from contextlib import asynccontextmanager, suppress
+from pathlib import Path
 
 import httpx
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
@@ -11,7 +12,12 @@ from nexus.config import Settings
 from nexus.demo_client import DemoClient
 from nexus.engine import Engine, PolicyError
 from nexus.itsm import adapter_from_env
-from nexus.models import ApproveRequest, RemediateRequest, TicketRetryRequest
+from nexus.models import (
+    ApproveRequest,
+    RemediateRequest,
+    TicketReconcileRequest,
+    TicketRetryRequest,
+)
 from nexus.store import Store
 from nexus.trace import check_trace, envelope
 
@@ -21,7 +27,12 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
     async def lifespan(app):
         config = settings or Settings.from_env()
         store = Store(config.db_path)
-        adapter = itsm or adapter_from_env()
+        mock_path = (
+            ":memory:"
+            if config.db_path == ":memory:"
+            else str(Path(config.db_path).with_name("mock-servicenow.db"))
+        )
+        adapter = itsm or adapter_from_env(mock_records_path=mock_path)
         client = httpx.AsyncClient(
             base_url=config.demo_url,
             timeout=2,
@@ -172,6 +183,19 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             incident_id,
             body.operation,
             body.acknowledge_possible_duplicate,
+            actor,
+        )
+
+    @app.post("/api/incidents/{incident_id}/tickets/reconcile")
+    async def reconcile_ticket(
+        incident_id: str,
+        body: TicketReconcileRequest,
+        actor: str = Depends(require("local-operator")),
+    ):
+        return await app.state.engine.reconcile_ticket(
+            incident_id,
+            body.dry_run,
+            body.expected_sys_id,
             actor,
         )
 

@@ -195,3 +195,31 @@ class RemediateRequest(StrictModel):
 class TicketRetryRequest(StrictModel):
     operation: Literal["create", "recovery_note"]
     acknowledge_possible_duplicate: bool = False
+
+
+class TicketReconcileRequest(StrictModel):
+    dry_run: bool = True
+    expected_sys_id: str | None = Field(default=None, min_length=1, max_length=64)
+
+
+class TicketMatch(StrictModel):
+    mode: Literal["mock", "rest"]
+    sys_id: str = Field(pattern=r"^[a-f0-9]{32}$")
+    number: str = Field(min_length=1, max_length=80)
+    correlation_id: str = Field(min_length=1, max_length=64)
+
+
+class TicketLookup(StrictModel):
+    matches: list[TicketMatch] = Field(max_length=2)
+    total_count: int | None = Field(default=None, ge=0)
+    has_more: bool = False
+
+    @property
+    def unique_match(self) -> TicketMatch | None:
+        if len(self.matches) == 1 and self.total_count in {None, 1} and not self.has_more:
+            return self.matches[0]
+        return None
+
+    @property
+    def empty(self) -> bool:
+        return not self.matches and self.total_count in {None, 0} and not self.has_more

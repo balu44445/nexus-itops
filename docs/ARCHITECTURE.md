@@ -132,6 +132,14 @@ and original instance. Reviewed retries require an operator acknowledgement that
 may already have succeeded. No automatic external reconciliation or exactly-once delivery is claimed.
 See `TICKET_DELIVERY.md` for states, limits, and the reproducible mock outage demonstration.
 
+An operator can reconcile an uncertain create using a bounded, read-only correlation lookup on
+the original adapter. Preview does not mutate delivery state; attachment requires an expected ID
+that still matches a fresh single visible result. Missing, conflicting, or unreadable results stay
+in review. Attaching the reference and unblocking the waiting note use one local transaction and
+do not dispatch another create. Create retries also check for existing evidence before replay.
+The mock record ledger persists separately from delivery intents. See `RECONCILIATION.md` for
+visibility/race limits; this is not an exactly-once distributed transaction.
+
 ## GENESIS relationship
 
 GENESIS is the user's prior workflow-verification POC. NEXUS addresses operational diagnosis,

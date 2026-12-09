@@ -224,6 +224,31 @@ class Store:
                     (now(), job["incident_id"]),
                 )
 
+    def reconcile_ticket(self, job: dict, ticket: dict, actor: str):
+        with self.db:
+            changed = self.db.execute(
+                "UPDATE ticket_jobs SET status='delivered', result=?, error=NULL, updated_at=? "
+                "WHERE id=? AND status='needs_review' AND adapter_identity=?",
+                (json.dumps(ticket), now(), job["id"], job["adapter_identity"]),
+            ).rowcount
+            if not changed:
+                raise ValueError("Create job changed during reconciliation")
+            self._event(
+                job["incident_id"],
+                actor,
+                "ticket_reconciled",
+                {
+                    "job_id": job["id"],
+                    "ticket": ticket,
+                    "new_create_dispatched": False,
+                },
+            )
+            self.db.execute(
+                "UPDATE ticket_jobs SET status='pending', updated_at=? WHERE incident_id=? "
+                "AND operation='recovery_note' AND status='waiting_for_create'",
+                (now(), job["incident_id"]),
+            )
+
     def recover_ticket_deliveries(self):
         for job in self.ticket_jobs(include_payload=False, status="in_flight"):
             self.finish_ticket(job, error="DeliveryInterrupted")

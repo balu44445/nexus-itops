@@ -59,6 +59,12 @@ redirect a queued job or recovery note. Legacy REST ticket references without a 
 instance are blocked from automatic patching. Existing history is readable; old delivery intents
 are not retroactively created. The worker and its in-memory lock are single-process controls.
 
+Existing-ticket reconciliation performs bounded read-only lookup, then requires an operator's
+expected ID to agree with a fresh visible match. It does not create a ticket. Missing, conflicting,
+or unreadable evidence remains in review. Create retries check lookup first, but ACL visibility,
+external edits, and eventual consistency prevent a guarantee of global absence or exactly-once
+delivery. Mock record storage is separate from job intent storage and contains no credentials.
+
 ## Optional ServiceNow sandbox
 
 `SERVICENOW_SANDBOX_ACK=sandbox-only` is an explicit operator assertion. A hostname cannot prove

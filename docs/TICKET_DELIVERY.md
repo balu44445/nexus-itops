@@ -17,6 +17,7 @@ stateDiagram-v2
     in_flight --> delivered: adapter response confirmed
     in_flight --> needs_review: error / unknown result / restart interruption
     needs_review --> pending: operator review and explicit acknowledgement
+    needs_review --> delivered: fresh match + operator-confirmed reconciliation
     delivered --> [*]
 ```
 
@@ -43,8 +44,10 @@ service before the process stopped. Failed attempts also enter review rather tha
 
 This prevents automatic duplication after ambiguity, but does not make external writes exactly-once.
 A timed-out create may already exist. Inspect the sandbox using the incident's `correlation_id`
-before deciding whether retry is appropriate. Automatic lookup, duplicate reconciliation, and an
-operator attach-existing-ticket flow are future work.
+before deciding whether retry is appropriate. The operator can now preview and attach a single
+fresh visible correlation match without another create. Create retries also perform a lookup and
+are blocked by visible or conflicting evidence. Missing or unreadable matches do not automatically
+authorize another write. See [reconciliation contract](RECONCILIATION.md).
 
 Job identity includes adapter mode and, for REST, the original instance origin. Credentials are not
 stored in jobs; rotating a token for the same instance does not change identity. A different mode
@@ -69,6 +72,11 @@ Use `recovery_note` for the note job. The acknowledgement defaults to false. Wro
 acknowledgement, delivered jobs, and changed adapter identity are rejected. A retry response contains
 the resulting job statuses; HTTP 200 does not by itself mean the external delivery succeeded. An
 origin mismatch cannot be overridden by the duplicate acknowledgement.
+
+Use `POST /api/incidents/{id}/tickets/reconcile` with `{}` for a preview, then with
+`{"dry_run":false,"expected_sys_id":"<previewed ID>"}` to attach after a fresh lookup. It is
+operator-only. Reconciliation does not increment create-attempt counts and can unblock a waiting
+recovery note. Neither lookup nor preview dispatches a create.
 
 Queue metrics are gauges: `nexus_ticket_jobs_pending`, `nexus_ticket_jobs_in_flight`,
 `nexus_ticket_jobs_needs_review`, and `nexus_ticket_jobs_waiting_for_create`.

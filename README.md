@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.3
+separate approval, executes the action, verifies health, and records the outcome. Version 0.4
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -71,6 +71,8 @@ python scripts/smoke.py
 python scripts/smoke.py --benchmark-trials 3
 # Prove service recovery survives a deliberately failed mock ticket delivery:
 python scripts/smoke.py --ticket-failure
+# Find and attach an existing mock ticket after its create acknowledgement was lost:
+python scripts/smoke.py --ticket-reconciliation
 ```
 
 Reports and service logs are saved under `reports/smoke-<run-id>/`. To benchmark an already running
@@ -84,6 +86,11 @@ The ticket-outage demo injects one mock-only delivery failure, proves it is not 
 replayed, recovers the service while its recovery note waits, then exercises an operator-reviewed
 retry and ordered note delivery. It makes no ServiceNow network calls. Durable jobs survive restart;
 uncertain or interrupted attempts require review. See [delivery states and retry contract](docs/TICKET_DELIVERY.md).
+
+The reconciliation demo saves a mock ticket but deliberately loses its create acknowledgement.
+NEXUS previews the existing correlation match, requires the operator to confirm its ID against a
+fresh lookup, and attaches it without another create attempt. Missing, multiple, incomplete, or
+unreadable results stay in review. See [reconciliation contract](docs/RECONCILIATION.md).
 
 ## Quick start: Docker Compose
 
@@ -143,6 +150,7 @@ role separation; this is not enterprise identity management or proof of two inde
 | `POST /api/incidents/{id}/approve` | Approver | Body: `{"plan_id":"..."}` |
 | `POST /api/incidents/{id}/remediate` | Operator | Body below |
 | `POST /api/incidents/{id}/tickets/retry` | Operator | Reviewed retry of a job awaiting review |
+| `POST /api/incidents/{id}/tickets/reconcile` | Operator | Preview/attach a fresh single visible correlation match |
 | `POST /api/tickets/flush` | Operator | Dispatch up to two eligible pending jobs; never replay review jobs |
 
 Incident history accepts `limit` (default 100, maximum 500) and `offset` (default 0), newest first.
@@ -208,6 +216,9 @@ pending work. Failed or interrupted deliveries are not automatically repeated. R
 requires `{"operation":"create","acknowledge_possible_duplicate":true}` (or `recovery_note`) after
 checking whether the earlier request already succeeded. Delivered jobs cannot be retried, and jobs
 are bound to the original adapter instance. Exactly-once external delivery is not claimed.
+Create retries now perform a bounded correlation lookup first; any visible or conflicting ticket
+evidence blocks another create. Prefer reconciliation after an uncertain response. A missing visible
+match is not global proof of absence because external permissions and consistency can limit reads.
 
 ## Repository guide and scope
 

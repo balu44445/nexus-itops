@@ -10,6 +10,7 @@ from nexus.models import (
     Incident,
     Observation,
     Plan,
+    TicketLookup,
     now,
     verified_samples,
 )
@@ -163,10 +164,85 @@ class Engine:
                 self.deny(incident, actor, "Only a ticket job awaiting review may be retried")
             if job["adapter_identity"] != self.itsm.identity:
                 self.deny(incident, actor, "Restore the original adapter instance before retrying")
+            if operation == "create":
+                lookup = await self.lookup_ticket(incident, actor)
+                if not lookup.empty:
+                    self.deny(
+                        incident,
+                        actor,
+                        "Existing or ambiguous ticket evidence; reconcile before retrying",
+                    )
             self.store.retry_ticket(job, actor)
             updated = next(j for j in self.store.ticket_jobs(incident_id) if j["id"] == job["id"])
             await self._deliver_ticket(updated)
             return self.store.ticket_jobs(incident_id, include_payload=False)
+
+    async def lookup_ticket(self, incident: Incident, actor: str) -> TicketLookup:
+        try:
+            lookup = TicketLookup.model_validate(await self.itsm.lookup(incident.id))
+            if any(
+                m.mode != self.itsm.mode or m.correlation_id != incident.id for m in lookup.matches
+            ):
+                raise ValueError("Lookup correlation or mode mismatch")
+            return lookup
+        except Exception as exc:
+            self.store.event(
+                incident.id, actor, "ticket_lookup_failed", {"error": type(exc).__name__}
+            )
+            raise PolicyError("Ticket lookup failed; delivery remains in review", 502) from None
+
+    async def reconcile_ticket(self, incident_id, dry_run, expected_sys_id, actor):
+        async with self.ticket_lock:
+            incident = self.get(incident_id)
+            job = next(
+                (j for j in self.store.ticket_jobs(incident_id) if j["operation"] == "create"), None
+            )
+            if not job or job["status"] != "needs_review":
+                self.deny(incident, actor, "Only a create job awaiting review may be reconciled")
+            if job["adapter_identity"] != self.itsm.identity:
+                self.deny(incident, actor, "Lookup must use the original adapter instance")
+            if not dry_run and not expected_sys_id:
+                self.deny(incident, actor, "Preview the match and provide its expected sys_id")
+            lookup = await self.lookup_ticket(incident, actor)
+            candidate = lookup.unique_match
+            if candidate is None:
+                reason = "no_visible_match" if lookup.empty else "ambiguous_or_incomplete_lookup"
+                self.store.event(
+                    incident.id,
+                    actor,
+                    "ticket_reconciliation_unresolved",
+                    {"job_id": job["id"], "reason": reason},
+                )
+                return {
+                    "attached": False,
+                    "dry_run": dry_run,
+                    "reason": reason,
+                    "lookup": lookup.model_dump(),
+                }
+            if dry_run:
+                self.store.event(
+                    incident.id,
+                    actor,
+                    "ticket_reconciliation_preview",
+                    {"job_id": job["id"], "candidate": candidate.model_dump()},
+                )
+                return {
+                    "attached": False,
+                    "dry_run": True,
+                    "candidate": candidate.model_dump(),
+                    "lookup": lookup.model_dump(),
+                }
+            if expected_sys_id != candidate.sys_id:
+                self.deny(incident, actor, "The fresh match differs from the expected ticket")
+            ticket = candidate.model_dump()
+            ticket["reconciled"] = True
+            self.store.reconcile_ticket(job, ticket, actor)
+            return {
+                "attached": True,
+                "dry_run": False,
+                "ticket": ticket,
+                "jobs": self.store.ticket_jobs(incident_id, include_payload=False),
+            }
 
     async def resolve(self, incident: Incident, samples: list[Observation], kind: str):
         incident.status = "resolved"
