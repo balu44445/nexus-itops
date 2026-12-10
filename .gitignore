@@ -10,4 +10,5 @@ reports/
 *.db
 *.db-shm
 *.db-wal
+*.controller.lock
 .DS_Store

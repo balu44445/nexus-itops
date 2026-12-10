@@ -171,3 +171,30 @@ console responses disable caching; console pages restrict scripts/styles/connect
 disable framing and form navigation, and render server strings as text nodes. Role checks and fresh
 plan/origin checks remain server-side; button visibility is only presentation. Keep the single-worker,
 loopback-only lab boundary. Browser extensions and a compromised host are outside this credential model.
+
+## Startup ownership and schema upgrades
+
+The application acquires `ControllerLock` before opening its Store or constructing Engine. A
+nonblocking kernel file lock covers the canonical database path through startup, migration,
+interrupted-work handling, monitoring, requests, and shutdown. A second controller fails startup
+before touching state. The sibling `.controller.lock` file stays in place; its existence is not
+ownership. The kernel releases ownership when the descriptor closes or its process dies. Linux and
+macOS local filesystems are supported. Independent `:memory:` stores do not share a guard.
+
+SQLite `user_version` records ordered schema steps. Version 1 adopts the known unversioned schema,
+including adding an empty job table for early history. It does not invent historical delivery work.
+Version 2 adds `(incident_id, seq)` indexing for per-incident audit reads. DDL and version updates
+share one explicit transaction; failure rolls back every pending step. Column names, declared types,
+primary-key markers, required non-null fields, and known table layouts are checked before adoption.
+Future versions and incompatible layouts stop startup. WAL is enabled only after successful upgrade.
+
+The guard is local, advisory cooperation between NEXUS application processes. It is not a distributed
+lease, action idempotency key, defense against other SQLite clients, or support for network filesystems,
+hard-linked database aliases, or deleting/replacing live guard files. Engine still uses in-process
+async locks. Its existing restart handling marks an interrupted execution failed and uncertain ticket
+writes in review; it never replays a consumed action. Fresh stable health can later resolve an
+incident as external recovery, distinct from a verified approved execution.
+
+Application resources use nested cleanup contexts, including on failed initialization: workers stop
+before HTTP clients, adapter, Store, and ownership are released. `/health` reports schema version and
+`exclusive-local` or `isolated-memory`; this is startup metadata, not target-service health.

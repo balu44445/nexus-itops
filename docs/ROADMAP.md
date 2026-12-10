@@ -48,6 +48,15 @@ fault endpoints and block overlapping incidents or unfinished delivery. Tokens s
 Browser verification exercised gated recovery and existing-ticket attachment with one create attempt.
 See `CONSOLE.md` and `VALIDATION.md` for the observed workflow and limits.
 
+## Increment 6: storage upgrades and single-controller ownership
+
+Implemented: ordered transactional SQLite schema versions, adoption of known unversioned history,
+refusal of future/incompatible layouts, an incident-audit lookup index, and a local process guard
+acquired before migrations and interrupted-work recovery. Cleanup releases ownership on failed
+startup or exit. The isolated restart runner checks a competing start, forced process death during
+verification, preserved history, no action replay, and later external recovery. See `STORAGE.md`.
+This enforces the existing single-controller boundary; distributed leases remain future work.
+
 ## Immediate next milestones
 
 1. **Container and CI validation:** run the provided Compose stack, both Python CI versions, and
@@ -61,8 +70,8 @@ See `CONSOLE.md` and `VALIDATION.md` for the observed workflow and limits.
 1. **Broader evaluation:** extend controlled trials, negative cases, transient network behavior, and
    repeated healthy observation windows. The current small sample does not establish general
    diagnostic accuracy. Scripted approval latency is not human decision time.
-2. **Durable coordination:** database migrations, execution leases, idempotent action records, worker
-   recovery, audit retention, and stronger external delivery consistency beyond visible-record checks.
+2. **Durable coordination:** distributed execution leases, idempotent action records, worker
+   recovery beyond the local process guard, audit retention, and stronger external delivery consistency beyond visible-record checks.
 3. **Observability:** optional Prometheus/Grafana profile and structured request logs, followed by
    trace correlation. Keep the current laptop quick start available.
 4. **Policy and workflow verification:** enterprise identity and policy-as-code in a separate sandbox;
@@ -84,7 +93,7 @@ Tailor future resume statements to an actual JD and retained execution evidence.
 | Python API engineering | FastAPI services, typed inputs, HTTP clients, lifecycle monitor | Local single-worker MVP |
 | Incident operations | Repeated probes, independent dependency evidence, deduplication, verification | Two controlled fault families |
 | Automation safety | Distinct role credentials, plan-bound approval, dry-run, allowlist | Demo identities, no SSO/OPA |
-| Persistence and audit | Atomic incident/audit/delivery intents, persistent jobs, reviewed interruption handling | Local single-worker storage; no tamper-proof claim |
+| Persistence and audit | Versioned transactional upgrades, process ownership guard, atomic records/jobs, interruption review | Local Linux/macOS filesystem; no distributed or tamper-proof claim |
 | ServiceNow integration | Mock mode, durable ordered delivery, Table API POST/PATCH contract | Live instance untested; no exactly-once/ITOM/CMDB claim |
 | Containers and delivery | Dockerfile, Compose lab, GitHub Actions workflow | Configured; report actual runtime/CI validation separately |
 | Verification | Both flows, policy/state/failure tests, trace consistency checks | Local tests and recorded events; no formal-proof claim |

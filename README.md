@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.5
+separate approval, executes the action, verifies health, and records the outcome. Version 0.6
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -20,7 +20,7 @@ checker complement GENESIS; no integration with the user's earlier GENESIS code 
 
 ## Quick start: Python
 
-Requires Python 3.11+ and three free loopback ports: 8000, 8001, and 8002. Run from this repository:
+Requires Python 3.11+ on Linux or macOS and three free loopback ports: 8000, 8001, and 8002. Run from this repository:
 
 ```sh
 python3 -m venv .venv
@@ -54,7 +54,10 @@ SLA, production MTTR, or statistically meaningful benchmark. Reports and runtime
 `init_env.py` generates three separate random credentials in `.env` with restrictive file permissions.
 Existing values in your shell override the file. Use `X-Nexus-Token` with the operator or approver
 credential in the API explorer, and `X-Demo-Token` for demo control endpoints. Never commit `.env`.
-The launcher uses one worker per service; do not add `--workers` or hot reload to this MVP.
+The launcher uses one worker per service. A local file guard prevents two controllers from owning
+the same canonical database path; do not add `--workers` or hot reload. Database upgrades run
+transactionally before interruption recovery. See [storage and restart safety](docs/STORAGE.md)
+before upgrading an existing lab.
 It waits for inventory readiness before starting orders, then starts the controller. Optional
 `NEXUS_PORT`, `DEMO_PORT`, and `INVENTORY_PORT` settings select distinct loopback ports for Python mode;
 Compose uses the fixed published defaults. An older generated `.env` continues to work: the inventory
@@ -97,6 +100,8 @@ python scripts/smoke.py --benchmark-trials 3
 python scripts/smoke.py --ticket-failure
 # Find and attach an existing mock ticket after its create acknowledgement was lost:
 python scripts/smoke.py --ticket-reconciliation
+# Prove a competing start is blocked and a crash during verification is not replayed:
+python scripts/restart_smoke.py
 ```
 
 Reports and service logs are saved under `reports/smoke-<run-id>/`. To benchmark an already running
@@ -115,6 +120,13 @@ The reconciliation demo saves a mock ticket but deliberately loses its create ac
 NEXUS previews the existing correlation match, requires the operator to confirm its ID against a
 fresh lookup, and attaches it without another create attempt. Missing, multiple, incomplete, or
 unreadable results stay in review. See [reconciliation contract](docs/RECONCILIATION.md).
+
+The restart runner owns a separate temporary lab. It blocks a competing controller, kills only its
+own controller after a recovery action but before verification, then restarts it on the same database.
+The execution becomes interrupted/failed; no action is replayed and later healthy samples establish
+external recovery. It checks the demo service counter shows one restore, then saves the audit and
+trace evidence under `reports/restart-<run-id>/`. This is a local process-crash check, not distributed
+failover or an exactly-once guarantee.
 
 ## Quick start: Docker Compose
 

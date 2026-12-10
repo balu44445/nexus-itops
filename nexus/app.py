@@ -1,6 +1,6 @@
 import asyncio
 import secrets
-from contextlib import asynccontextmanager, suppress
+from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
 from pathlib import Path
 
 import httpx
@@ -10,6 +10,7 @@ from fastapi.responses import JSONResponse, PlainTextResponse
 from nexus import __version__
 from nexus.config import Settings
 from nexus.console import install_console
+from nexus.controller_lock import ControllerLock
 from nexus.demo_client import DemoClient
 from nexus.engine import Engine, PolicyError
 from nexus.itsm import adapter_from_env
@@ -28,67 +29,75 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
     @asynccontextmanager
     async def lifespan(app):
         config = settings or Settings.from_env()
-        store = Store(config.db_path)
-        mock_path = (
-            ":memory:"
-            if config.db_path == ":memory:"
-            else str(Path(config.db_path).with_name("mock-servicenow.db"))
-        )
-        adapter = itsm or adapter_from_env(mock_records_path=mock_path)
-        client = httpx.AsyncClient(
-            base_url=config.demo_url,
-            timeout=2,
-            trust_env=False,
-            follow_redirects=False,
-        )
-        inventory_client = httpx.AsyncClient(
-            base_url=config.inventory_url,
-            timeout=2,
-            trust_env=False,
-            follow_redirects=False,
-        )
-        engine = Engine(
-            config,
-            store,
-            demo or DemoClient(client, config.demo_token, inventory_client),
-            adapter,
-        )
-        app.state.engine, app.state.settings = engine, config
+        with ControllerLock(config.db_path), closing(Store(config.db_path)) as store:
+            async with AsyncExitStack() as resources:
+                mock_path = (
+                    ":memory:"
+                    if config.db_path == ":memory:"
+                    else str(Path(config.db_path).with_name("mock-servicenow.db"))
+                )
+                adapter = itsm or adapter_from_env(mock_records_path=mock_path)
+                if hasattr(adapter, "close"):
+                    resources.push_async_callback(adapter.close)
+                client = await resources.enter_async_context(
+                    httpx.AsyncClient(
+                        base_url=config.demo_url,
+                        timeout=2,
+                        trust_env=False,
+                        follow_redirects=False,
+                    )
+                )
+                inventory_client = await resources.enter_async_context(
+                    httpx.AsyncClient(
+                        base_url=config.inventory_url,
+                        timeout=2,
+                        trust_env=False,
+                        follow_redirects=False,
+                    )
+                )
+                engine = Engine(
+                    config,
+                    store,
+                    demo or DemoClient(client, config.demo_token, inventory_client),
+                    adapter,
+                )
+                app.state.engine, app.state.settings = engine, config
 
-        async def monitor():
-            while True:
+                async def monitor():
+                    while True:
+                        try:
+                            await engine.scan()
+                        except Exception as exc:
+                            engine.monitor_errors += 1
+                            store.event(
+                                None, "monitor", "monitor_error", {"error": type(exc).__name__}
+                            )
+                        await asyncio.sleep(config.poll_seconds)
+
+                async def ticket_worker():
+                    while True:
+                        try:
+                            await engine.deliver_tickets()
+                        except Exception as exc:
+                            store.event(
+                                None, "itsm", "ticket_worker_error", {"error": type(exc).__name__}
+                            )
+                        await asyncio.sleep(1)
+
+                task = asyncio.create_task(monitor()) if config.monitor_enabled else None
+                delivery_task = (
+                    asyncio.create_task(ticket_worker()) if config.monitor_enabled else None
+                )
                 try:
-                    await engine.scan()
-                except Exception as exc:
-                    engine.monitor_errors += 1
-                    store.event(None, "monitor", "monitor_error", {"error": type(exc).__name__})
-                await asyncio.sleep(config.poll_seconds)
-
-        async def ticket_worker():
-            while True:
-                try:
-                    await engine.deliver_tickets()
-                except Exception as exc:
-                    store.event(None, "itsm", "ticket_worker_error", {"error": type(exc).__name__})
-                await asyncio.sleep(1)
-
-        task = asyncio.create_task(monitor()) if config.monitor_enabled else None
-        delivery_task = asyncio.create_task(ticket_worker()) if config.monitor_enabled else None
-        try:
-            yield
-        finally:
-            for background in [task, delivery_task]:
-                if background:
-                    background.cancel()
-            for background in [task, delivery_task]:
-                if background:
-                    with suppress(asyncio.CancelledError):
-                        await background
-            await client.aclose()
-            await inventory_client.aclose()
-            if hasattr(adapter, "close"):
-                await adapter.close()
-            store.close()
+                    yield
+                finally:
+                    for background in [task, delivery_task]:
+                        if background:
+                            background.cancel()
+                    for background in [task, delivery_task]:
+                        if background:
+                            with suppress(asyncio.CancelledError):
+                                await background
 
     app = FastAPI(title="NEXUS — Local IT Operations MVP", version=__version__, lifespan=lifespan)
     install_console(app)
@@ -124,6 +133,10 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             "mode": "local-demo",
             "version": __version__,
             "itsm_mode": app.state.engine.itsm.mode,
+            "database_schema": app.state.engine.store.schema_version,
+            "controller_guard": "isolated-memory"
+            if app.state.settings.db_path == ":memory:"
+            else "exclusive-local",
         }
 
     @app.get("/metrics", response_class=PlainTextResponse)

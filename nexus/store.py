@@ -5,6 +5,7 @@ import sqlite3
 from pathlib import Path
 from uuid import uuid4
 
+from nexus.migrations import migrate
 from nexus.models import Incident, now
 
 
@@ -15,29 +16,12 @@ class Store:
         Path(path).parent.mkdir(parents=True, exist_ok=True)
         self.db = sqlite3.connect(path, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
-        self.db.execute("PRAGMA journal_mode=WAL")
-        self.db.executescript("""
-            CREATE TABLE IF NOT EXISTS incidents (
-                id TEXT PRIMARY KEY, service TEXT NOT NULL, status TEXT NOT NULL,
-                document TEXT NOT NULL
-            );
-            CREATE UNIQUE INDEX IF NOT EXISTS one_active_incident
-              ON incidents(service) WHERE status != 'resolved';
-            CREATE TABLE IF NOT EXISTS audit (
-                seq INTEGER PRIMARY KEY AUTOINCREMENT, at TEXT NOT NULL,
-                incident_id TEXT, actor TEXT NOT NULL, event TEXT NOT NULL, detail TEXT NOT NULL
-            );
-            CREATE INDEX IF NOT EXISTS audit_event_index ON audit(event);
-            CREATE TABLE IF NOT EXISTS ticket_jobs (
-                id TEXT PRIMARY KEY, incident_id TEXT NOT NULL, operation TEXT NOT NULL,
-                adapter_identity TEXT NOT NULL, status TEXT NOT NULL, attempts INTEGER NOT NULL,
-                created_at TEXT NOT NULL, updated_at TEXT NOT NULL, payload TEXT NOT NULL,
-                result TEXT, error TEXT,
-                UNIQUE(incident_id, operation)
-            );
-            CREATE INDEX IF NOT EXISTS ticket_job_status_index ON ticket_jobs(status);
-        """)
-        self.db.commit()
+        try:
+            self.schema_version = migrate(self.db)
+            self.db.execute("PRAGMA journal_mode=WAL")
+        except BaseException:
+            self.db.close()
+            raise
 
     def save(
         self,
