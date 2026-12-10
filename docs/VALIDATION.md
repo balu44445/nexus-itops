@@ -1,69 +1,66 @@
-# Validation record — v0.6
+# Validation record — v0.7
 
-Performed December 9, 2026 (America/New_York). Operational checks used isolated local services and
-mock ITSM. No production infrastructure, paid service, or live ServiceNow instance was used.
+Performed December 9, 2026 (America/New_York). No production infrastructure, paid service, or live
+ServiceNow was used. Docker execution is **blocked**, and remote CI is **not run**.
 
 ## Automated checks
 
-**173 tests passed**, with zero failures, errors, or skips, on Python 3.13.11/macOS arm64.
-The latest full run reported 4.94 seconds; the [JUnit-derived summary](evidence/v0.6-tests.json)
-retains counts and duration. The upstream Starlette TestClient deprecation warning remains.
+**210 tests passed**, zero failures, errors, or skips, on Python 3.13.11/macOS arm64. The latest full
+run reported 6.45 seconds; the [JUnit-derived summary](evidence/v0.7-tests.json) retains the counts
+and measured duration. Ruff checks/formatting, JavaScript syntax, and dependency consistency passed.
+The upstream Starlette TestClient deprecation warning remains.
 
-Eighteen new cases cover historical/versioned upgrades, preserved incidents/audit/delivery attempts,
-transaction rollback, future and incompatible schema refusal, audit-index use, independent memory
-stores, competing application/process starts, path aliases, forced process death, restart history,
-and cleanup after schema or engine initialization failure. Existing recovery, role, verification,
-console, delivery, reconciliation, metrics, and trace cases continue to pass.
+Thirty-seven new cases cover local Docker target selection, remote/ambiguous endpoint refusal,
+loopback binding validation, inherited-setting removal, source-only build contexts, isolated env-file
+handling, missing prerequisites, readiness versus runtime reporting, normal API/history contracts,
+partial startup, build failure, interruption, cleanup failure, recovery instructions, log redaction,
+and bounded command termination. Existing recovery, policy, delivery, storage, and trace cases pass.
 
-## Controlled process crash over real HTTP
+Docker command transport is simulated in these tests. Actual in-process FastAPI records are used
+for session, console, resolved-history, workflow, and delivery checks. These tests do not establish
+image, published-port, network, volume, or container restart behavior.
 
-The [restart report](evidence/v0.6-restart.json) retains raw before/after incidents, events, jobs,
-health metadata, service telemetry, and workflow checks from `python scripts/restart_smoke.py`.
-Observed outcomes:
+## Observed container attempts
 
-- A competing controller failed startup before changing the approved live incident.
-- The runner's controller was forcibly exited after the action restored orders but before any
-  verified resolution. Its HTTP execution response was interrupted.
-- Restarting on the same database marked the execution failed/interrupted and left approval consumed.
-  An explicit execution retry was blocked; no automatic action replay occurred.
-- Three new healthy observations later resolved the incident as **external recovery**. The demo
-  counter showed **one restore**. Audit retained one execution start and one interruption.
-- Create and recovery-note jobs were delivered with **one attempt each**, and the recorded workflow
-  passed consistency checks. Both startup health responses reported schema 2 and exclusive ownership.
-- All runner-owned services were stopped. The ordinary lab database and `.env` were unchanged.
+Both the actual [preflight-only invocation](evidence/v0.7-container-preflight.json) and the actual
+[full container invocation](evidence/v0.7-container-blocked.json) reported:
 
-This is one deliberately controlled local process crash. The fixture stretches verification to two
-seconds per sample and disables automatic sampling on restart so intermediate state can be inspected.
-It does not establish distributed failover, exactly-once effects, arbitrary crash-window coverage,
-production recovery times, or general infrastructure safety.
+- Overall: **blocked**; reason: **DockerCLIUnavailable**.
+- Runtime: **not_run**; cleanup: **not_needed**; process exit code: **2**.
+- No container build, startup, container incident run, or container restart took place.
 
-## Normal local HTTP regression
+The configured CI container matrix covers normal recovery, ticket failure, and reconciliation after
+the Python matrix succeeds. Each full command requires runtime checks and successful owned cleanup.
+No Git remote is configured in this repository; no remote workflow was dispatched or inferred as
+successful. See [container check contract and commands](CONTAINER_CHECKS.md).
 
-Both normal recovery scenarios also passed through the isolated smoke runner. Retained evidence:
-[memory](evidence/v0.6-memory.json), [inventory](evidence/v0.6-dependency.json), and
-[run metadata](evidence/v0.6-smoke.json). Each blocked unapproved and duplicate execution, left faults
-active on dry-run, selected the matching runbook, and produced three verified recovery samples.
+## Live local Python HTTP regression
+
+Both normal scenarios passed in an isolated three-process Python lab. Retained reports:
+[memory](evidence/v0.7-memory.json), [inventory](evidence/v0.7-dependency.json), and
+[run metadata](evidence/v0.7-smoke.json). Unapproved/duplicate execution was blocked, dry-run left
+the service degraded, the matching runbook was selected, and each recovery verified three samples.
+The runner stopped its owned processes and left the ordinary lab data unchanged.
 
 | Scenario | Observed detection | Execution and verification | Verified samples |
 | --- | --- | --- | --- |
-| Synthetic memory pressure | 2.8985 s | 0.6526 s | 3 |
-| Injected inventory outage | 3.1184 s | 0.6961 s | 3 |
+| Synthetic memory pressure | 2.9025 s | 0.6705 s | 3 |
+| Injected inventory outage | 3.1294 s | 0.6668 s | 3 |
 
-These are individual local runs, not an SLA, a diagnostic accuracy estimate, or an MTTR improvement.
-Scripted approval latency does not measure human decision time.
+These are individual local Python runs, not container results, an SLA, diagnostic accuracy, or an
+MTTR improvement. Scripted approval does not measure human decision delay.
 
-## Boundaries and previous checkpoints
+## Limits and previous checkpoints
 
-The controller guard uses kernel file locking on a local Linux/macOS filesystem. It does not protect
-against external SQLite clients, guard-file replacement, hard-linked aliases, network filesystems,
-or multiple hosts. Schema checks do not repair arbitrary corruption or establish provenance.
-Back up both stopped-lab databases before upgrading; see [storage instructions](STORAGE.md).
+Docker/Compose image builds, networking, published ports, container volume permissions, restart
+persistence, Python 3.11, and remote GitHub Actions remain unexecuted. The new runner and CI source
+make those checks repeatable when a suitable local engine/runner is available; they do not replace
+the missing runtime evidence. The optional wheel build was not rerun; source-tree execution is used.
 
-Docker/Compose, live ServiceNow, Python 3.11, and remote GitHub Actions remain unexecuted here. The CI
-workflow includes the restart runner but has not been run remotely. Console browser checks were
-performed for v0.5; this increment uses API/static-route regression tests and does not claim a new
-cross-browser run. Enterprise identity, distributed leases, load tests, and formal GENESIS integration
-remain future work.
+The interactive browser flow was checked in v0.5. This increment adds HTTP/static-asset contract
+checks and does not claim new browser automation. Live ServiceNow, enterprise identity, distributed
+leases, production workloads, load testing, and formal GENESIS integration remain future work.
 
-Historical validation: [v0.5](VALIDATION_V0_5.md), [v0.4](VALIDATION_V0_4.md),
-[v0.3](VALIDATION_V0_3.md), [v0.2](VALIDATION_V0_2.md), [v0.1](VALIDATION_V0_1.md).
+Historical validation: [v0.6](VALIDATION_V0_6.md), [v0.5](VALIDATION_V0_5.md),
+[v0.4](VALIDATION_V0_4.md), [v0.3](VALIDATION_V0_3.md), [v0.2](VALIDATION_V0_2.md),
+[v0.1](VALIDATION_V0_1.md).

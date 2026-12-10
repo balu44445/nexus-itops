@@ -22,7 +22,7 @@ def environment() -> dict[str, str]:
     """Read our generated KEY=value file; existing environment values take precedence."""
     values = {}
     path = ROOT / ".env"
-    if path.exists():
+    if os.environ.get("NEXUS_SKIP_ENV_FILE") != "true" and path.exists():
         for raw in path.read_text().splitlines():
             line = raw.strip()
             if line and not line.startswith("#"):

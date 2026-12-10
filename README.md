@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.6
+separate approval, executes the action, verifies health, and records the outcome. Version 0.7
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -60,7 +60,9 @@ transactionally before interruption recovery. See [storage and restart safety](d
 before upgrading an existing lab.
 It waits for inventory readiness before starting orders, then starts the controller. Optional
 `NEXUS_PORT`, `DEMO_PORT`, and `INVENTORY_PORT` settings select distinct loopback ports for Python mode;
-Compose uses the fixed published defaults. An older generated `.env` continues to work: the inventory
+Compose uses published defaults 8000/8001/8002. Optional `NEXUS_BIND_PORT`, `DEMO_BIND_PORT`,
+and `INVENTORY_BIND_PORT` settings change its host ports; Python demo clients use the separate
+`NEXUS_PORT`, `DEMO_PORT`, and `INVENTORY_PORT` settings. An older generated `.env` continues to work: the inventory
 URL defaults to loopback port 8002. Existing history remains readable.
 
 ## Operations console
@@ -150,6 +152,27 @@ stays healthy during injected application failures so the incident can be observ
 `docker compose down` keeps the audit volume. **Only to discard this local laboratory history**, use
 `docker compose down --volumes`. For Python mode, stop the launcher with Ctrl+C; history remains in
 `data/nexus.db`. Keep data if you need the audit. Stop services before manually resetting any data.
+
+## Isolated container verification
+
+When a local Docker engine with Compose v2 is available:
+
+```sh
+python scripts/compose_smoke.py --preflight-only
+python scripts/compose_smoke.py
+python scripts/compose_smoke.py --scenario ticket-failure
+python scripts/compose_smoke.py --scenario reconciliation
+```
+
+The full runner builds a source-only snapshot, starts a fresh project with generated credentials and
+loopback ports, exercises recovery, checks the console API, verifies persisted history after controller
+restart, and removes its owned containers/network/volume. Reports distinguish `passed`, `ready`,
+`blocked`, and `failed`; a cleanup failure cannot produce an overall pass. It does not load the normal
+`.env` or alter its lab data. See [container checks and exit codes](docs/CONTAINER_CHECKS.md).
+
+Docker and remote GitHub Actions remain **unexecuted here**. The actual local container command
+reported `blocked / DockerCLIUnavailable`, rather than claiming a runtime pass. The configured CI
+matrix covers normal recovery, ticket failure, and reconciliation on separate container labs.
 
 ## End-to-end flow
 

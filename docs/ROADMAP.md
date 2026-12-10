@@ -57,11 +57,20 @@ startup or exit. The isolated restart runner checks a competing start, forced pr
 verification, preserved history, no action replay, and later external recovery. See `STORAGE.md`.
 This enforces the existing single-controller boundary; distributed leases remain future work.
 
+## Increment 7: isolated container verification and CI gates
+
+Implemented: a source-only staged build context, local Docker endpoint checks, generated project and
+credentials, loopback port discovery, three verification modes, console API contract checks, restart
+history comparison, redacted logs, and owned cleanup with recovery instructions. Reports distinguish
+readiness, blocking, runtime success, and cleanup failure. The CI container matrix runs after Python
+checks. Actual Docker/remote CI execution remains blocked here, not validated by source configuration.
+See `CONTAINER_CHECKS.md` and the observed validation record.
+
 ## Immediate next milestones
 
-1. **Container and CI validation:** run the provided Compose stack, both Python CI versions, and
-   uploaded smoke artifacts in real runtimes. Docker is not available in the current environment;
-   remote GitHub Actions has not been run.
+1. **Execute container and CI checks:** run the new isolated container commands, both Python CI
+   versions, and uploaded artifacts in real runtimes. Docker is unavailable in the current
+   environment and this repository has no configured remote; neither runtime result is claimed.
 2. **Console regression automation:** add repeatable browser workflow checks in a supported CI
    environment, alongside the existing API tests. Current browser checks were performed locally.
 

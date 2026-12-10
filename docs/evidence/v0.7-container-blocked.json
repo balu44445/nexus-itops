@@ -1,0 +1,16 @@
+{
+  "run_at": "2026-12-10T04:40:42.234055+00:00",
+  "version": "0.7.0",
+  "project": "nexus-check-13dee6047b354c60bbb837e9f6b032af",
+  "scenario": "normal",
+  "scope": "local Compose verification; mock ITSM",
+  "preflight_only": false,
+  "status": "blocked",
+  "checks": [],
+  "runtime": "not_run",
+  "cleanup": "not_needed",
+  "preflight": {
+    "status": "blocked",
+    "reason": "DockerCLIUnavailable"
+  }
+}

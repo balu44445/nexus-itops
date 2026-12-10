@@ -198,3 +198,19 @@ incident as external recovery, distinct from a verified approved execution.
 Application resources use nested cleanup contexts, including on failed initialization: workers stop
 before HTTP clients, adapter, Store, and ownership are released. `/health` reports schema version and
 `exclusive-local` or `isolated-memory`; this is startup metadata, not target-service health.
+
+## Isolated release verification
+
+`scripts/compose_smoke.py` stages runtime source into a temporary build context without the normal
+`.env` or data, generates a project/credentials, and pins Docker operations to a validated local Unix
+socket. Compose receives explicit file/project/environment arguments and dynamic loopback ports.
+The runner builds through the default builder, waits for readiness, reuses the existing HTTP demo
+clients, checks console/session contracts, compares full incident traces/jobs across controller
+restart, then tears down only its owned project and volume. It never accepts a project name to delete.
+
+A preflight-only result can be `ready`; it cannot be a runtime pass. Missing prerequisites are
+`blocked` and exit 2. Failures exit 1, including failed cleanup after successful runtime checks.
+Reports/logs persist outside the disposable context, with generated credentials redacted. A minimal
+credential-free cleanup configuration and a pinned local-socket argument list support recovery if
+teardown fails. Container unit tests replace Docker commands while exercising real API records;
+actual image/network/volume behavior requires a real engine. See `CONTAINER_CHECKS.md`.

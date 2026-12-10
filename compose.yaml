@@ -6,7 +6,7 @@ services:
     environment:
       DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:?Run python scripts/init_env.py first}
     ports:
-      - "127.0.0.1:8002:8002"
+      - "127.0.0.1:${INVENTORY_BIND_PORT:-8002}:8002"
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -25,7 +25,7 @@ services:
       DEMO_ADMIN_TOKEN: ${DEMO_ADMIN_TOKEN:?Run python scripts/init_env.py first}
       INVENTORY_URL: http://inventory:8002
     ports:
-      - "127.0.0.1:8001:8001"
+      - "127.0.0.1:${DEMO_BIND_PORT:-8001}:8001"
     read_only: true
     tmpfs: [/tmp]
     cap_drop: [ALL]
@@ -57,7 +57,7 @@ services:
       SERVICENOW_MOCK_CREATE_FAILURES: ${SERVICENOW_MOCK_CREATE_FAILURES:-0}
       SERVICENOW_MOCK_LOST_CREATE_ACKS: ${SERVICENOW_MOCK_LOST_CREATE_ACKS:-0}
     ports:
-      - "127.0.0.1:8000:8000"
+      - "127.0.0.1:${NEXUS_BIND_PORT:-8000}:8000"
     volumes:
       - nexus-data:/app/data
     read_only: true
