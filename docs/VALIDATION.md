@@ -1,66 +1,68 @@
-# Validation record — v0.7
+# Validation record — v0.8
 
-Performed December 9, 2026 (America/New_York). No production infrastructure, paid service, or live
-ServiceNow was used. Docker execution is **blocked**, and remote CI is **not run**.
+Performed December 15, 2026 (America/New_York). All operational checks used isolated local Python
+services and mock ITSM. No production infrastructure, paid service, or live ServiceNow was used.
 
-## Automated checks
+## Backend and harness checks
 
-**210 tests passed**, zero failures, errors, or skips, on Python 3.13.11/macOS arm64. The latest full
-run reported 6.45 seconds; the [JUnit-derived summary](evidence/v0.7-tests.json) retains the counts
-and measured duration. Ruff checks/formatting, JavaScript syntax, and dependency consistency passed.
-The upstream Starlette TestClient deprecation warning remains.
+**210 tests passed**, zero failures, errors, or skips, in a fresh Python 3.13 environment on macOS
+arm64. The console reported 32.57 seconds; the [JUnit-derived summary](evidence/v0.8-tests.json)
+retains the measured duration and runtime. Ruff checks/formatting, JavaScript syntax, and dependency
+consistency passed. The upstream Starlette TestClient deprecation warning remains.
 
-Thirty-seven new cases cover local Docker target selection, remote/ambiguous endpoint refusal,
-loopback binding validation, inherited-setting removal, source-only build contexts, isolated env-file
-handling, missing prerequisites, readiness versus runtime reporting, normal API/history contracts,
-partial startup, build failure, interruption, cleanup failure, recovery instructions, log redaction,
-and bounded command termination. Existing recovery, policy, delivery, storage, and trace cases pass.
+The existing detection, policy, health verification, persistence, schema upgrade, process ownership,
+delivery, reconciliation, metrics, trace, and container-harness cases pass. Source-tree execution
+was used; an installable wheel was not built in this checkpoint.
 
-Docker command transport is simulated in these tests. Actual in-process FastAPI records are used
-for session, console, resolved-history, workflow, and delivery checks. These tests do not establish
-image, published-port, network, volume, or container restart behavior.
+## Real Chromium browser regression
 
-## Observed container attempts
+**9 browser cases passed**, with zero failures, errors, or skips. The final console run reported
+105.19 seconds. The [browser report](evidence/v0.8-browser.json) retains actual browser/library
+versions, JUnit duration, viewport sizes, and per-case page/network error metadata.
 
-Both the actual [preflight-only invocation](evidence/v0.7-container-preflight.json) and the actual
-[full container invocation](evidence/v0.7-container-blocked.json) reported:
+The four scenarios ran at desktop (1440×1000) and narrow (390×844) viewports. A separate ninth case
+covered cancellation, Escape, disconnect, reload, and empty browser storage. Observed outcomes:
 
-- Overall: **blocked**; reason: **DockerCLIUnavailable**.
-- Runtime: **not_run**; cleanup: **not_needed**; process exit code: **2**.
-- No container build, startup, container incident run, or container restart took place.
+- Injection, preview, approval, execution, delivery retry, and ticket attachment used visible UI
+  controls and confirmation dialogs against real local services.
+- Operator execution remained disabled before approval and until preview after reconnecting.
+  Approver access offered authorization without an execution control.
+- Both recovery runbooks resolved the intended fault and displayed three verification samples.
+- The failed-create scenario required duplicate-risk acknowledgement, then recorded create/note
+  attempt counts of **2/1**. The acknowledgement-loss scenario attached the existing ticket and
+  retained create/note attempt counts of **1/1**.
+- Every recovery case exported an actual browser download. The downloaded application event trace
+  passed the offline workflow checker. Retained examples: [memory](evidence/v0.8-browser-memory-trace.json)
+  and [reconciliation](evidence/v0.8-browser-reconciliation-trace.json).
+- The tests recorded **zero browser page errors and zero unexpected external page requests**.
+  No tested layout had horizontal document overflow. Reload/disconnect cleared access, the token
+  input, and loaded records; cookies/local storage/session storage stayed empty.
+- Screenshot review identified crowded audit/delivery metadata. Separators were added and all nine
+  cases were rerun successfully against the final rendering.
 
-The configured CI container matrix covers normal recovery, ticket failure, and reconciliation after
-the Python matrix succeeds. Each full command requires runtime checks and successful owned cleanup.
-No Git remote is configured in this repository; no remote workflow was dispatched or inferred as
-successful. See [container check contract and commands](CONTAINER_CHECKS.md).
+Each case owned a temporary database/ledger, loopback ports, three service processes, and a fresh
+browser context. Public fixture credentials were passed through env; the ordinary `.env` and user
+Chrome profile were excluded. Detection used a shorter fixture sampling interval. Native browser
+sandboxing stayed enabled. Fixtures closed contexts/video files and stopped their owned services.
 
-## Live local Python HTTP regression
+Actual UI artifacts: [console screenshot](assets/console.png), [memory recovery recording](assets/browser-demo.webm),
+and [ticket reconciliation recording](assets/reconciliation-demo.webm). These are fast automated UI
+recordings, not narrated presentations. Full browser network traces/HARs were not captured.
 
-Both normal scenarios passed in an isolated three-process Python lab. Retained reports:
-[memory](evidence/v0.7-memory.json), [inventory](evidence/v0.7-dependency.json), and
-[run metadata](evidence/v0.7-smoke.json). Unapproved/duplicate execution was blocked, dry-run left
-the service degraded, the matching runbook was selected, and each recovery verified three samples.
-The runner stopped its owned processes and left the ordinary lab data unchanged.
+## Remaining execution limits
 
-| Scenario | Observed detection | Execution and verification | Verified samples |
-| --- | --- | --- | --- |
-| Synthetic memory pressure | 2.9025 s | 0.6705 s | 3 |
-| Injected inventory outage | 3.1294 s | 0.6668 s | 3 |
+The actual [container preflight](evidence/v0.8-container-preflight.json) again reported
+**blocked / DockerCLIUnavailable**, runtime **not_run**, exit **2**. No image build, container
+networking/volume test, or container restart result is claimed. This repository still has no Git
+remote configured, and the new browser CI job plus existing CI jobs have not been executed remotely.
 
-These are individual local Python runs, not container results, an SLA, diagnostic accuracy, or an
-MTTR improvement. Scripted approval does not measure human decision delay.
+Only the pinned Chromium build was tested locally. Narrow viewport coverage is not a physical-phone
+or cross-browser test. Live ServiceNow, enterprise identity, distributed execution, production load,
+real host memory exhaustion, and formal GENESIS integration remain outside validated scope.
+No browser test duration establishes production MTTR, diagnosis accuracy, or an SLA.
 
-## Limits and previous checkpoints
+## Previous checkpoints
 
-Docker/Compose image builds, networking, published ports, container volume permissions, restart
-persistence, Python 3.11, and remote GitHub Actions remain unexecuted. The new runner and CI source
-make those checks repeatable when a suitable local engine/runner is available; they do not replace
-the missing runtime evidence. The optional wheel build was not rerun; source-tree execution is used.
-
-The interactive browser flow was checked in v0.5. This increment adds HTTP/static-asset contract
-checks and does not claim new browser automation. Live ServiceNow, enterprise identity, distributed
-leases, production workloads, load testing, and formal GENESIS integration remain future work.
-
-Historical validation: [v0.6](VALIDATION_V0_6.md), [v0.5](VALIDATION_V0_5.md),
-[v0.4](VALIDATION_V0_4.md), [v0.3](VALIDATION_V0_3.md), [v0.2](VALIDATION_V0_2.md),
-[v0.1](VALIDATION_V0_1.md).
+Historical validation: [v0.7](VALIDATION_V0_7.md), [v0.6](VALIDATION_V0_6.md),
+[v0.5](VALIDATION_V0_5.md), [v0.4](VALIDATION_V0_4.md), [v0.3](VALIDATION_V0_3.md),
+[v0.2](VALIDATION_V0_2.md), [v0.1](VALIDATION_V0_1.md).

@@ -214,3 +214,19 @@ Reports/logs persist outside the disposable context, with generated credentials 
 credential-free cleanup configuration and a pinned local-socket argument list support recovery if
 teardown fails. Container unit tests replace Docker commands while exercising real API records;
 actual image/network/volume behavior requires a real engine. See `CONTAINER_CHECKS.md`.
+
+## Browser regression layer
+
+The optional browser suite runs outside the default backend test discovery path. Each case launches
+three actual Python services with temporary SQLite state, independent loopback ports, a shorter fixture
+poll interval, and public test credentials passed through env. It never reads the ordinary `.env`.
+A fresh Chromium context restricts page requests to that case's origin and keeps its sandbox enabled.
+UI locators perform injection, role switching, preview/approval/execution, reviewed delivery, and trace
+download. Read-only HTTP observations independently check final health and job attempt counts.
+
+Screenshots and videos record visible UI. Full browser network traces/HARs are not captured; NEXUS
+application traces are downloaded and checked separately. The wrapper requires nine executed cases
+with zero failures, errors, or skips. Missing browser prerequisites are blocked, and preflight-only
+readiness is distinct from a runtime pass. The wrapper bounds its owned pytest process group; fixture
+cleanup stops services and closes contexts/videos. Browser CI is configured separately from Docker,
+so container unavailability does not prevent local UI verification. See `BROWSER_TESTS.md`.

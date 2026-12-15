@@ -66,13 +66,24 @@ readiness, blocking, runtime success, and cleanup failure. The CI container matr
 checks. Actual Docker/remote CI execution remains blocked here, not validated by source configuration.
 See `CONTAINER_CHECKS.md` and the observed validation record.
 
+## Increment 8: automated browser workflows and portfolio evidence
+
+Implemented: optional pinned Playwright/Chromium checks, isolated Python service fixtures, eight
+recovery/delivery cases across desktop and narrow viewports, a cancellation/access/storage case,
+real trace downloads and consistency checks, screenshots/videos, and a separate browser CI job.
+The suite drives the actual console for injection, approval, execution, retry, and attachment.
+It blocks unexpected external page requests and uses public fixture credentials in disposable labs.
+A case study and recorded UI example support portfolio presentation. See `BROWSER_TESTS.md` and
+`VALIDATION.md` for actual outcomes; remote CI and Docker remain separately unverified.
+
 ## Immediate next milestones
 
 1. **Execute container and CI checks:** run the new isolated container commands, both Python CI
    versions, and uploaded artifacts in real runtimes. Docker is unavailable in the current
    environment and this repository has no configured remote; neither runtime result is claimed.
-2. **Console regression automation:** add repeatable browser workflow checks in a supported CI
-   environment, alongside the existing API tests. Current browser checks were performed locally.
+2. **Portfolio walkthrough:** review the retained UI recording and case study, record a narrated
+   walkthrough if desired, and tailor resume statements to a supplied target JD. Local automated
+   Chromium checks are implemented; cross-browser/physical-device coverage remains optional.
 
 ## Further increments
 

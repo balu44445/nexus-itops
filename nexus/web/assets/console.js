@@ -247,7 +247,7 @@ function renderDelivery(incident) {
   if (incident.ticket) content.push(section("Ticket reference", element("div", { class: "grid-two" }, fact("Number", incident.ticket.number), fact("Record ID", element("code", {}, incident.ticket.sys_id)))));
   for (const job of state.jobs) {
     const card = element("article", { class: "delivery-job" }, element("div", { class: "incident-row" }, element("h3", {}, job.operation === "create" ? "Create ticket" : "Recovery note"), badge(job.status)),
-      element("div", { class: "delivery-meta" }, `${job.attempts} claimed attempt(s)`, job.adapter_identity, `Updated ${when(job.updated_at)}`));
+      element("div", { class: "delivery-meta" }, [`${job.attempts} claimed attempt(s)`, job.adapter_identity, `Updated ${when(job.updated_at)}`].join(" · ")));
     if (job.error) card.append(element("p", { class: "mono" }, job.error));
     if (job.status === "waiting_for_create") card.append(element("p", { class: "hint" }, "The recovery note will wait until a ticket reference is confirmed."));
     if (job.status === "needs_review" && operator()) {
@@ -289,7 +289,7 @@ function renderDelivery(incident) {
   return content;
 }
 function renderAudit() {
-  return [element("p", { class: "hint" }, `Showing the first ${state.audit.length} events for this incident. Export the full trace for all recorded evidence.`), element("div", { class: "audit-list" }, state.audit.map((event) => element("article", { class: "audit-item" }, element("div", { class: "audit-title" }, event.event.replaceAll("_", " ")), element("div", { class: "audit-meta" }, `#${event.seq}`, event.actor, when(event.at)), raw("Event details", event.detail))))];
+  return [element("p", { class: "hint" }, `Showing the first ${state.audit.length} events for this incident. Export the full trace for all recorded evidence.`), element("div", { class: "audit-list" }, state.audit.map((event) => element("article", { class: "audit-item" }, element("div", { class: "audit-title" }, event.event.replaceAll("_", " ")), element("div", { class: "audit-meta" }, [`#${event.seq}`, event.actor, when(event.at)].join(" · ")), raw("Event details", event.detail))))];
 }
 async function exportTrace() {
   try {

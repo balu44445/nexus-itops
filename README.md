@@ -3,7 +3,7 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.7
+separate approval, executes the action, verifies health, and records the outcome. Version 0.8
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
 
@@ -17,6 +17,11 @@ The memory gauge is simulated. This does not exhaust host memory, diagnose a rea
 restart Docker, or claim production-scale autonomy. Detection and diagnosis run automatically;
 execution remains approval-gated. No LLM is required. Exportable event traces and an offline workflow
 checker complement GENESIS; no integration with the user's earlier GENESIS code is claimed.
+
+![NEXUS console showing a controlled local incident](docs/assets/console.png)
+
+Screen from the isolated mock-ITSM lab. [Recorded browser run](docs/assets/browser-demo.webm) ·
+[Project case study](docs/CASE_STUDY.md) · [Observed validation](docs/VALIDATION.md)
 
 ## Quick start: Python
 
@@ -152,6 +157,26 @@ stays healthy during injected application failures so the incident can be observ
 `docker compose down` keeps the audit volume. **Only to discard this local laboratory history**, use
 `docker compose down --volumes`. For Python mode, stop the launcher with Ctrl+C; history remains in
 `data/nexus.db`. Keep data if you need the audit. Stop services before manually resetting any data.
+
+## Automated browser regression
+
+The optional browser suite runs nine real Chromium cases against disposable local Python labs:
+all four scenarios on desktop/narrow viewports, plus cancelled dialogs, cleared access, and empty
+browser storage. Actions use the actual UI, including separate approval, execution, delivery review,
+and event-trace download. It requires no Docker or cloud account.
+
+```sh
+python -m pip install -r requirements-browser.txt
+python -m playwright install chromium
+python scripts/browser_smoke.py --preflight-only
+python scripts/browser_smoke.py
+```
+
+Reports include JUnit results, screenshots, recordings, downloaded application traces, and page-error
+metadata under `reports/browser-<run-id>/`. Test credentials are public fixture values restricted to
+the temporary lab; the ordinary `.env` and Chrome profile are excluded. The original backend test
+installation remains available without the browser dependency. See [browser coverage and artifact
+contract](docs/BROWSER_TESTS.md) and the [project case study](docs/CASE_STUDY.md).
 
 ## Isolated container verification
 
