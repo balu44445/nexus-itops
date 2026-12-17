@@ -1,5 +1,9 @@
 # NEXUS
 
+[![tests](https://github.com/balu44445/nexus-itops/actions/workflows/tests.yml/badge.svg)](https://github.com/balu44445/nexus-itops/actions/workflows/tests.yml)
+
+[Public repository](https://github.com/balu44445/nexus-itops) · [CI runs](https://github.com/balu44445/nexus-itops/actions)
+
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
@@ -28,6 +32,8 @@ Screen from the isolated mock-ITSM lab. [Recorded browser run](docs/assets/brows
 Requires Python 3.11+ on Linux or macOS and three free loopback ports: 8000, 8001, and 8002. Run from this repository:
 
 ```sh
+git clone https://github.com/balu44445/nexus-itops.git
+cd nexus-itops
 python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements-dev.txt
@@ -149,9 +155,10 @@ docker compose logs nexus demo inventory
 docker compose down
 ```
 
-Compose binds published ports to `127.0.0.1`, uses an internal network, drops container capabilities,
+Compose binds published ports to `127.0.0.1`, uses a project bridge network, drops container capabilities,
 runs as a non-root user, and persists SQLite in a named volume. It does not mount the Docker socket
-or host directories. Compose is mock-only for ITSM. The demo process readiness check intentionally
+or host directories. The bridge permits outbound connections; it is not an egress firewall.
+Compose is mock-only for ITSM. The demo process readiness check intentionally
 stays healthy during injected application failures so the incident can be observed.
 
 `docker compose down` keeps the audit volume. **Only to discard this local laboratory history**, use

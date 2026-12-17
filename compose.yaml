@@ -78,4 +78,5 @@ volumes:
   nexus-data:
 networks:
   lab:
-    internal: true
+    # A regular project bridge is required for host loopback port publication.
+    driver: bridge

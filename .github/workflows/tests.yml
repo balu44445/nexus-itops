@@ -41,7 +41,26 @@ jobs:
           cache: pip
       - run: python -m pip install -r requirements-browser.txt
       - run: python -m playwright install --with-deps chromium
+      - name: Allow the CI Chromium binary to create its sandbox
+        run: |
+          # Scoped to Playwright's headless Chromium on this disposable runner.
+          # Keep host-wide namespace restrictions and chromium_sandbox=True.
+          sudo tee /etc/apparmor.d/nexus-ci-chromium > /dev/null <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile nexus-ci-chromium /home/runner/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          sudo apparmor_parser -r /etc/apparmor.d/nexus-ci-chromium
       - run: python scripts/browser_smoke.py
+      - name: Remove the temporary Chromium profile
+        if: ${{ always() }}
+        run: |
+          if [ -f /etc/apparmor.d/nexus-ci-chromium ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/nexus-ci-chromium
+            sudo rm /etc/apparmor.d/nexus-ci-chromium
+          fi
       - uses: actions/upload-artifact@v4
         if: ${{ always() && vars.NEXUS_UPLOAD_ARTIFACTS == 'true' }}
         with:

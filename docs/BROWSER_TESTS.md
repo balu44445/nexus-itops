@@ -18,6 +18,10 @@ python scripts/browser_smoke.py
 
 The pinned Playwright version matches the Chromium build used for local validation. On Linux CI,
 `python -m playwright install --with-deps chromium` also installs the browser's system dependencies.
+CI is pinned to Ubuntu 24.04 for the pinned Playwright build. Its disposable runner loads a
+Chromium-specific AppArmor `userns` rule, then removes it after the check. Native Chromium sandboxing
+stays enabled and host-wide namespace restrictions stay unchanged. Local commands do not install or
+change an AppArmor profile. See [Ubuntu's profile guidance](https://documentation.ubuntu.com/release-notes/23.10/#security-improvements).
 See the [Playwright installation guide](https://playwright.dev/python/docs/intro).
 
 A missing library/browser produces `blocked` and exit 2. Preflight-only `ready` is not a test pass.

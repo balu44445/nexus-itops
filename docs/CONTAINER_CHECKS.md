@@ -30,7 +30,10 @@ The runner resolves the selected Docker endpoint, rejects remote/TCP/SSH targets
 commands to the local socket. It clears inherited Compose project/file/profile settings and remote
 builder overrides, selects the default builder explicitly, and forces mock ITSM. Its separate
 Compose project uses loopback-only dynamically allocated ports and a fresh project-scoped volume.
-Builds may download the public base image and pinned Python packages; no application is published.
+The project uses a regular bridge so Docker can publish host loopback ports. An internal-only
+bridge did not produce port mappings in the first real Docker check. This bridge permits outbound
+connections; no egress-firewall guarantee is claimed. Mock-only ITSM configuration prevents live
+ServiceNow calls. Builds may download the public base image and pinned Python packages; no application is published.
 
 ## What a full pass requires
 
