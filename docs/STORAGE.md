@@ -12,7 +12,7 @@ distributed failover or an exactly-once execution guarantee.
    API or a SQLite-aware tool. Do not copy only a live `.db` file while its WAL may contain records.
 3. Start the new release normally. It upgrades recognized schemas in one transaction. A failed
    migration rolls back its DDL and version updates; incompatible or future layouts stop startup.
-4. Check `/health`: v0.6 reports `database_schema: 2` and `controller_guard: exclusive-local`.
+4. Check `/health`: v0.9 reports `database_schema: 3` and `controller_guard: exclusive-local`.
    Confirm your history, evidence, and delivery jobs remain visible after reconnecting to the console.
 
 For the default Python paths, this optional backup example uses only the standard library. Run it
@@ -25,7 +25,7 @@ import sqlite3
 from contextlib import closing
 from pathlib import Path
 
-backup = Path("data/backup-before-v06")
+backup = Path("data/backup-before-v09")
 backup.mkdir(mode=0o700)
 for original in [Path("data/nexus.db"), Path("data/mock-servicenow.db")]:
     if not original.is_file():
@@ -53,11 +53,16 @@ stopped lab if you need to return to an earlier release. There are no automatic 
 | 0 | Unversioned legacy database, or an empty file |
 | 1 | Incidents, audit, and durable delivery jobs adopted as the versioned baseline |
 | 2 | Per-incident audit index on `(incident_id, seq)` |
+| 3 | Durable execution-control contract; older binaries refuse the database |
 
 Known early history with incidents/audit but no job table gains an **empty** queue. Historical
 ticket writes are not reconstructed or replayed. Existing job payloads, statuses, attempts, audit
 sequence IDs, and incident documents remain unchanged during migration. Engine interruption handling
 runs afterward and can deliberately mark unfinished work failed or in review.
+
+Schema 3 adds no tables; execution-control state lives in global audit events. Advancing the schema
+contract prevents older controllers from opening the file and silently ignoring a recorded pause.
+Read [staging controls](PRODUCTION_READINESS.md) before enabling new execution.
 
 SQLite `user_version` is the schema marker. Do not manually lower it or delete tables to bypass an
 upgrade failure. Names, declared column types, primary-key markers, required non-null fields, and

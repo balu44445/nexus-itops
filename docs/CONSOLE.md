@@ -57,5 +57,8 @@ review. See [the reconciliation contract](RECONCILIATION.md).
 - Losing the browser connection does not stop the controller. Restart the launcher if necessary,
   then reconnect. Keep this single-worker laboratory bound to loopback.
 
-Local browser verification is recorded in [VALIDATION.md](VALIDATION.md). Automated browser CI,
-enterprise identity, distributed workers, and live ServiceNow remain future work.
+Connected roles also have [durable execution controls](PRODUCTION_READINESS.md): either role can
+pause new recovery starts with a reason, while only an approver can resume. Deployment-disabled
+execution and demo injection remain disabled. Local/browser CI evidence is recorded in
+[VALIDATION.md](VALIDATION.md). Enterprise identity, distributed workers, and live ServiceNow remain
+future work.

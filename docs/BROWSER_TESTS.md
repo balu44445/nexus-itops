@@ -25,7 +25,7 @@ change an AppArmor profile. See [Ubuntu's profile guidance](https://documentatio
 See the [Playwright installation guide](https://playwright.dev/python/docs/intro).
 
 A missing library/browser produces `blocked` and exit 2. Preflight-only `ready` is not a test pass.
-The full runner requires all nine cases, no failures, no errors, and no skips; a failed or interrupted
+The full runner requires all ten cases, no failures, no errors, and no skips; a failed or interrupted
 run exits 1. A complete successful run exits 0 and writes its counts and browser versions to JSON.
 
 ## Coverage
@@ -79,7 +79,11 @@ owned launcher/services and closes browser contexts. A forced machine shutdown c
 artifact finalization. Do not point standalone fixtures at an ordinary database or browser profile.
 
 For a focused debug case, set `NEXUS_BROWSER_REPORT_DIR` to a new report directory and invoke its
-pytest node explicitly. The full wrapper is the supported release/CI gate and checks all nine cases.
+pytest node explicitly. The full wrapper is the supported release/CI gate and checks all ten cases.
 When `NEXUS_UPLOAD_ARTIFACTS=true` is explicitly enabled, the browser CI job uploads reports
 even on failure with one-day retention; its remote execution status is recorded
 separately in [VALIDATION.md](VALIDATION.md).
+
+The tenth case covers visible pause, separate approver authorization/resume, fresh operator preview,
+and verified recovery. It checks global control audit actors and readiness through read-only API
+observations after the UI actions.

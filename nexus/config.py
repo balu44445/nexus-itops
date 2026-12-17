@@ -3,6 +3,15 @@ from dataclasses import dataclass
 from urllib.parse import urlsplit
 
 
+def flag(name: str, default: bool) -> bool:
+    value = os.getenv(name)
+    if value is None:
+        return default
+    if value.strip().lower() not in {"true", "false"}:
+        raise ValueError(f"{name} must be true or false")
+    return value.strip().lower() == "true"
+
+
 def secret(name: str) -> str:
     value = os.getenv(name, "")
     if len(value) < 24 or value.startswith("replace-"):
@@ -47,8 +56,19 @@ class Settings:
     verification_delay: float = 0.2
     approval_ttl_seconds: float = 300
     monitor_enabled: bool = True
+    profile: str = "demo"
+    execution_enabled: bool | None = None
+    demo_controls_enabled: bool | None = None
 
     def __post_init__(self):
+        if self.profile not in {"demo", "staging"}:
+            raise ValueError("NEXUS_PROFILE must be demo or staging")
+        for name in ("execution_enabled", "demo_controls_enabled"):
+            value = getattr(self, name)
+            if value is None:
+                object.__setattr__(self, name, self.profile == "demo")
+            elif type(value) is not bool:
+                raise ValueError(f"{name} must be a boolean")
         local_demo_url(self.demo_url)
         local_inventory_url(self.inventory_url)
         tokens = (self.operator_token, self.approver_token, self.demo_token)
@@ -65,6 +85,7 @@ class Settings:
 
     @classmethod
     def from_env(cls):
+        profile = os.getenv("NEXUS_PROFILE", "demo")
         return cls(
             operator_token=secret("NEXUS_OPERATOR_TOKEN"),
             approver_token=secret("NEXUS_APPROVER_TOKEN"),
@@ -73,5 +94,8 @@ class Settings:
             inventory_url=local_inventory_url(os.getenv("INVENTORY_URL", "http://127.0.0.1:8002")),
             db_path=os.getenv("NEXUS_DB_PATH", "data/nexus.db"),
             poll_seconds=float(os.getenv("NEXUS_POLL_SECONDS", "2")),
-            monitor_enabled=os.getenv("NEXUS_MONITOR_ENABLED", "true").lower() == "true",
+            monitor_enabled=flag("NEXUS_MONITOR_ENABLED", True),
+            profile=profile,
+            execution_enabled=flag("NEXUS_EXECUTION_ENABLED", profile == "demo"),
+            demo_controls_enabled=flag("NEXUS_DEMO_CONTROLS_ENABLED", profile == "demo"),
         )

@@ -52,6 +52,9 @@ def browser_lab(directory: Path):
                 "SERVICENOW_MOCK_CREATE_FAILURES": "0",
                 "SERVICENOW_MOCK_LOST_CREATE_ACKS": "0",
                 "NEXUS_MONITOR_ENABLED": "true",
+                "NEXUS_PROFILE": "demo",
+                "NEXUS_EXECUTION_ENABLED": "true",
+                "NEXUS_DEMO_CONTROLS_ENABLED": "true",
                 "NEXUS_POLL_SECONDS": "0.25",
             }
         )

@@ -17,6 +17,19 @@ class StrictModel(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
+class ExecutionControlRequest(StrictModel):
+    paused: bool = Field(strict=True)
+    expected_revision: int = Field(ge=0, strict=True)
+    reason: str = Field(min_length=8, max_length=300)
+
+    @model_validator(mode="after")
+    def meaningful_reason(self):
+        self.reason = self.reason.strip()
+        if len(self.reason) < 8 or any(ord(char) < 32 for char in self.reason):
+            raise ValueError("Provide a single-line reason of at least eight characters")
+        return self
+
+
 class Telemetry(StrictModel):
     service: Literal["demo-orders"]
     boot_id: str = Field(min_length=1, max_length=64)
