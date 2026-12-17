@@ -131,7 +131,8 @@ def test_remote_docker_is_blocked_before_contacting_daemon(monkeypatch):
     assert prefix is None
 
 
-def test_preflight_pins_local_context_and_checks_required_capabilities(monkeypatch):
+@pytest.mark.parametrize("version", ["2.40.0", "v2.40.0", "5.1.2", "v5.1.2+desktop.1"])
+def test_preflight_pins_local_context_and_checks_required_capabilities(monkeypatch, version):
     commands = []
     monkeypatch.setattr(check.shutil, "which", lambda *a, **k: "/tools/docker")
 
@@ -145,15 +146,42 @@ def test_preflight_pins_local_context_and_checks_required_capabilities(monkeypat
         if "info" in command:
             return 0, "linux\n"
         if "version" in command:
-            return 0, "2.40.0\n"
+            return 0, version + "\n"
         return 0, "--wait-timeout" if "up" in command else "--builder"
 
     monkeypatch.setattr(check, "execute", cli)
     readiness, prefix = check.preflight(
         {"DOCKER_CONTEXT": "desktop-local", "DOCKER_HOST": "ssh://ignored-host"}
     )
-    assert readiness["status"] == "ready" and readiness["compose_version"] == "2.40.0"
+    assert readiness["status"] == "ready" and readiness["compose_version"] == version
     assert prefix[-1] == "unix:///tmp/local.sock" and len(commands) == 5
+
+
+@pytest.mark.parametrize(
+    "version,up_help,build_help,reason",
+    [
+        ("1.29.2", "--wait-timeout", "--builder", "ModernComposeRequired"),
+        ("garbled", "--wait-timeout", "--builder", "ModernComposeRequired"),
+        ("5.1.2", "--wait", "--builder", "ComposeWaitSupportRequired"),
+        ("5.1.2", "--wait-timeout", "", "ComposeBuilderSelectionRequired"),
+    ],
+)
+def test_preflight_refuses_legacy_or_missing_capabilities(
+    monkeypatch, version, up_help, build_help, reason
+):
+    monkeypatch.setattr(check.shutil, "which", lambda *a, **k: "/tools/docker")
+
+    def cli(command, env, timeout=20):
+        if "info" in command:
+            return 0, "linux"
+        if "version" in command:
+            return 0, version
+        return 0, up_help if "up" in command else build_help
+
+    monkeypatch.setattr(check, "execute", cli)
+    readiness, prefix = check.preflight({"DOCKER_HOST": "unix:///tmp/local.sock"})
+    assert readiness == {"status": "blocked", "reason": reason}
+    assert prefix is None
 
 
 def fake_lab(lab, monkeypatch, failure=None):

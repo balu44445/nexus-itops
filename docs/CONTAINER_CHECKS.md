@@ -7,7 +7,7 @@ have not run in the current environment.** A blocked report is retained instead 
 ## Run locally when Docker is available
 
 Use the Python environment from the README. Docker Engine must expose a local Unix socket, run Linux
-containers, and provide Compose v2 with `up --wait-timeout` and `build --builder` support.
+containers, and provide Compose v2 or newer with `up --wait-timeout` and `build --builder` support.
 
 ```sh
 # Check prerequisites without building or starting a stack:

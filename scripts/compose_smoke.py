@@ -100,9 +100,10 @@ def preflight(env):
         require(code == 0, "DockerDaemonUnavailable")
         require(output.strip() == "linux", "LinuxContainersRequired")
         code, output = execute([*prefix, "compose", "version", "--short"], child_env)
+        match = re.fullmatch(r"v?(\d+)\.\d+\.\d+(?:[-+][\w.-]+)?", output.strip())
         require(
-            code == 0 and re.fullmatch(r"v?2\.\d+\.\d+(?:[-+][\w.-]+)?", output.strip()),
-            "ComposeV2Required",
+            code == 0 and match is not None and int(match[1]) >= 2,
+            "ModernComposeRequired",
         )
         version = output.strip()
         code, output = execute([*prefix, "compose", "up", "--help"], child_env)
@@ -265,6 +266,10 @@ def run(scenario="normal", preflight_only=False, directory=None):
             )
             raise CheckError(name + "Failed") from None
         log(name, output)
+        if code != 0:
+            # log() already redacts generated credentials; JSON quoting prevents workflow commands.
+            for line in (directory / (name + ".log")).read_text().splitlines()[-30:]:
+                print(json.dumps({"failed_step": name, "log": line[:1000]}), flush=True)
         report["checks"].append({"name": name, "status": "passed" if code == 0 else "failed"})
         require(code == 0, name + "Failed")
         return output
@@ -436,6 +441,16 @@ def run(scenario="normal", preflight_only=False, directory=None):
                 report["status"] = "failed"
         temporary.cleanup()
         (directory / "container.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(
+            json.dumps(
+                {
+                    key: report[key]
+                    for key in ["status", "runtime", "cleanup", "preflight", "reason", "checks"]
+                    if key in report
+                }
+            ),
+            flush=True,
+        )
         print(
             f"Compose verification: {report['status']}. Evidence: {directory / 'container.json'}",
             flush=True,

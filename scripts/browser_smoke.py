@@ -51,6 +51,8 @@ def main():
         except Exception as exc:
             report["reason"] = "BrowserLaunchUnavailable"
             report["error_class"] = type(exc).__name__
+            # Preflight launches without app credentials; quote diagnostics for safe CI logs.
+            print(json.dumps({"browser_launch_error": str(exc)[-8000:]}), flush=True)
             return 2
         if args.preflight_only:
             report["status"] = "ready"
@@ -97,6 +99,24 @@ def main():
         return 1
     finally:
         (directory / "browser.json").write_text(json.dumps(report, indent=2) + "\n")
+        print(
+            json.dumps(
+                {
+                    key: report[key]
+                    for key in [
+                        "status",
+                        "runtime",
+                        "reason",
+                        "error_class",
+                        "browser_version",
+                        "playwright_version",
+                        "tests",
+                    ]
+                    if key in report
+                }
+            ),
+            flush=True,
+        )
         print(
             f"Browser verification: {report['status']}. Evidence: {directory / 'browser.json'}",
             flush=True,

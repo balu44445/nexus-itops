@@ -137,7 +137,7 @@ failover or an exactly-once guarantee.
 
 ## Quick start: Docker Compose
 
-Requires a running Docker Engine with Compose v2. The same Python demo client can drive the containers.
+Requires a running Docker Engine with Compose v2 or newer. The same Python demo client can drive the containers.
 
 ```sh
 python3 scripts/init_env.py
@@ -180,7 +180,7 @@ contract](docs/BROWSER_TESTS.md) and the [project case study](docs/CASE_STUDY.md
 
 ## Isolated container verification
 
-When a local Docker engine with Compose v2 is available:
+When a local Docker engine with Compose v2 or newer is available:
 
 ```sh
 python scripts/compose_smoke.py --preflight-only
