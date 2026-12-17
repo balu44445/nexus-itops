@@ -287,7 +287,8 @@ The test suite drives the actual FastAPI handlers through an in-process HTTP tra
 incident correlation, unknown failures, role restrictions, approval expiry, stale faults, boot changes,
 concurrent execution, interrupted execution, SQLite persistence, failed verification, and an isolated
 ServiceNow HTTP contract test. `scripts/demo.py` separately exercises real sockets and the automatic
-background detector. CI also runs `scripts/smoke.py` and uploads its evidence. GitHub Actions is
+background detector. CI also runs `scripts/smoke.py`. Report uploads are opt-in with the repository variable
+`NEXUS_UPLOAD_ARTIFACTS=true` and one-day retention; local reports and CI logs remain available. GitHub Actions is
 configured for Python 3.11 and 3.13; remote CI results must be
 observed after publishing rather than assumed. See [validation](docs/VALIDATION.md) for actual local results.
 

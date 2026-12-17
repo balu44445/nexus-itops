@@ -75,7 +75,9 @@ before `up` does not start or remove application resources.
 ## CI configuration and current limits
 
 The container job waits for the Python test matrix and runs `normal`, `ticket-failure`, and
-`reconciliation` as separate isolated projects. Each uploads its reports even on failure. The workflow
+`reconciliation` as separate isolated projects. Report uploads are opt-in via `NEXUS_UPLOAD_ARTIFACTS=true`, including on failure,
+with one-day retention. They are disabled by default to avoid consuming billed artifact storage.
+Local runners retain their full reports, and CI logs remain available. The workflow
 is source configuration until it runs in a repository with a configured Git remote and a suitable
 runner. No remote repository was created, pushed, or billed during local work.
 

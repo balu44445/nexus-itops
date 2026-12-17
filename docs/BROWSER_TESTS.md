@@ -76,5 +76,6 @@ artifact finalization. Do not point standalone fixtures at an ordinary database 
 
 For a focused debug case, set `NEXUS_BROWSER_REPORT_DIR` to a new report directory and invoke its
 pytest node explicitly. The full wrapper is the supported release/CI gate and checks all nine cases.
-The browser CI job uploads reports even on failure; its remote execution status is recorded
+When `NEXUS_UPLOAD_ARTIFACTS=true` is explicitly enabled, the browser CI job uploads reports
+even on failure with one-day retention; its remote execution status is recorded
 separately in [VALIDATION.md](VALIDATION.md).
