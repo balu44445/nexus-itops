@@ -45,6 +45,30 @@ class Engine:
             raise PolicyError("Incident not found", 404)
         return incident
 
+    def controls(self):
+        control = self.store.execution_control()
+        return {
+            **control,
+            "execution_enabled": self.settings.execution_enabled and not control["paused"],
+            "deployment_allows_execution": self.settings.execution_enabled,
+            "demo_controls_enabled": self.settings.demo_controls_enabled,
+            "profile": self.settings.profile,
+        }
+
+    def set_execution_control(self, body, actor):
+        if not body.paused and actor != "local-approver":
+            self.store.event(None, actor, "authorization_denied", {"required": "local-approver"})
+            raise PolicyError("Only an approver can resume execution", 403)
+        if not body.paused and not self.settings.execution_enabled:
+            raise PolicyError("Execution is disabled by deployment configuration")
+        try:
+            self.store.set_execution_control(
+                body.paused, body.expected_revision, body.reason, actor
+            )
+        except ValueError as exc:
+            raise PolicyError(str(exc)) from None
+        return self.controls()
+
     def deny(self, incident: Incident, actor: str, message: str):
         self.store.event(incident.id, actor, "policy_denied", {"reason": message})
         raise PolicyError(message)
@@ -101,6 +125,9 @@ class Engine:
         incident.ticket, incident.ticket_error = fresh.ticket, fresh.ticket_error
 
     async def inject_demo(self, scenario: str, actor: str):
+        if not self.settings.demo_controls_enabled:
+            self.store.event(None, actor, "demo_injection_denied", {"reason": "disabled"})
+            raise PolicyError("Demo fault injection is disabled by deployment configuration", 403)
         choices = {
             "memory-pressure": ("memory-pressure", 0, 0),
             "dependency-outage": ("dependency-outage", 0, 0),
@@ -422,6 +449,10 @@ class Engine:
                 self.deny(incident, actor, "Approval expired; request approval again")
             if approval.actor == actor:
                 self.deny(incident, actor, "Approver and executor must be different principals")
+            # Last synchronous check before committing intent and issuing the side effect.
+            # A pause arriving during the awaited preflight is observed here as well.
+            if not self.controls()["execution_enabled"]:
+                self.deny(incident, actor, "Recovery execution is paused or disabled")
             incident.status = "remediating"
             incident.approval = None  # Consume before side effect; failures require a new approval.
             self.store.save(

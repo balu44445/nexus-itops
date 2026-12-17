@@ -300,7 +300,7 @@ def test_build_failure_does_not_start_or_remove_application_resources(lab, tmp_p
 
 def test_console_contract_and_history_use_real_api_records(lab):
     metadata = check.inspect_console(lab["api"], OP, AP)
-    assert metadata["database_schema"] == 2
+    assert metadata["database_schema"] == check.CURRENT_VERSION
     item = Incident(status="manual_review", diagnosis="Unresolved fixture", evidence=[])
     lab["engine"].store.save(item, "monitor", "incident_detected")
     with pytest.raises(check.CheckError, match="ScenarioOutcomesIncomplete"):

@@ -7,9 +7,14 @@
 **Autonomous Enterprise IT Operations & Self-Healing Platform — local MVP**
 
 NEXUS detects an outage, gathers evidence, proposes a constrained recovery action, requires a
-separate approval, executes the action, verifies health, and records the outcome. Version 0.8
+separate approval, executes the action, verifies health, and records the outcome. The completed version 0.8 MVP
 is an operations laboratory you can run on a laptop without cloud accounts, paid APIs, or production
 access. It complements GENESIS workflow verification by demonstrating operational incident recovery.
+
+**Version 0.9 adds local staging controls:** deployment-disabled execution and fault injection,
+a durable pause/resume control, stale-command protection, and worker readiness. This begins the
+production-hardening phase; enterprise identity, real target adapters, and deployment remain future
+work. Start with the [staging guide and production roadmap](docs/PRODUCTION_READINESS.md).
 
 **Two working scenarios:** synthetic order-service memory pressure and a controlled inventory
 dependency outage. The order API really calls a separate inventory API over local HTTP. NEXUS
@@ -168,9 +173,8 @@ stays healthy during injected application failures so the incident can be observ
 
 ## Automated browser regression
 
-The optional browser suite runs nine real Chromium cases against disposable local Python labs:
-all four scenarios on desktop/narrow viewports, plus cancelled dialogs, cleared access, and empty
-browser storage. Actions use the actual UI, including separate approval, execution, delivery review,
+The optional browser suite runs ten real Chromium cases against disposable local Python labs:
+all four scenarios on desktop/narrow viewports, plus cancelled dialogs, cleared access, empty browser storage, and pause/resume controls. Actions use the actual UI, including separate approval, execution, delivery review,
 and event-trace download. It requires no Docker or cloud account.
 
 ```sh
@@ -232,6 +236,8 @@ role separation; this is not enterprise identity management or proof of two inde
 | Endpoint | Credential | Purpose |
 | --- | --- | --- |
 | `GET /health` | None | Controller liveness, not target service health |
+| `GET /ready` | None | Database readability and fresh, running controller workers |
+| `GET/POST /api/controls/execution` | Role token | Inspect/pause execution; approver-only resume with current revision |
 | `GET /metrics` | None | Aggregate Prometheus text counters, no incident details |
 | `GET /api/session` | Operator or approver | Current role, adapter, and policy |
 | `GET /api/overview` | Operator or approver | Read-only live health and counts |

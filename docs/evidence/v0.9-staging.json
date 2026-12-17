@@ -1,0 +1,16 @@
+{
+  "version": "0.9.0",
+  "run_at": "2026-12-17T20:29:25.661959+00:00",
+  "scope": "disposable local staging; mock ITSM; no ordinary .env",
+  "status": "passed",
+  "checks": [
+    "staging_defaults_and_deployment_gate",
+    "pause_survives_real_process_restart",
+    "paused_dry_run_and_blocked_execution",
+    "detection_and_tickets_continue",
+    "stale_resume_refused",
+    "approver_resume_and_verified_recovery",
+    "final_pause_and_trace_retained_after_restart"
+  ],
+  "cleanup": "passed"
+}

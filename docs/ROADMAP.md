@@ -76,6 +76,14 @@ It blocks unexpected external page requests and uses public fixture credentials 
 A case study and recorded UI example support portfolio presentation. See `BROWSER_TESTS.md` and
 `VALIDATION.md` for actual local and public CI outcomes.
 
+## Increment 9: local staging controls
+
+Implemented: staging defaults that disable new recovery execution and controller fault injection,
+global audited pause/resume with revision checks, approver-only resume, a final pre-side-effect gate,
+schema-contract protection against older binaries, worker readiness, a real-process staging smoke
+runner, and a console pause/resume regression. See `PRODUCTION_READINESS.md` for current scope.
+This begins the production-hardening work; hosting and a real pilot target are still undefined.
+
 ## Immediate next milestones
 
 1. **Public verification delivered:** the repository is published at
