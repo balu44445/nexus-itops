@@ -1,0 +1,394 @@
+{
+  "databaseId": 50085963135,
+  "headSha": "f02ddef47f4c9870e6109c67ef3f68b2d0574eb2",
+  "status": "completed",
+  "conclusion": "success",
+  "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135",
+  "createdAt": "2026-12-17T15:15:45Z",
+  "updatedAt": "2026-12-17T15:18:51Z",
+  "scope": "Public GitHub-hosted Ubuntu 24.04; disposable local services and mock ITSM; no live ServiceNow",
+  "derived_from": "GitHub API job metadata and public job logs; full runtime artifact uploads were disabled",
+  "runner": "ubuntu-24.04",
+  "jobs": [
+    {
+      "name": "python (3.13)",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154418963657",
+      "startedAt": "2026-12-17T15:15:48Z",
+      "completedAt": "2026-12-17T15:16:47Z",
+      "duration_seconds": 59.0,
+      "python_version": "3.13.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements-dev.txt",
+        "Run python -m ruff check .",
+        "Run python -m ruff format --check .",
+        "Run python -m pytest -q --junitxml=reports/pytest.xml",
+        "Run python scripts/smoke.py",
+        "Run python scripts/smoke.py --ticket-failure",
+        "Run python scripts/smoke.py --ticket-reconciliation",
+        "Run python scripts/restart_smoke.py",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "pytest_summary": "219 passed, 1 warning in 10.40s",
+      "tests": {
+        "tests": 219,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "name": "python (3.11)",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154418963751",
+      "startedAt": "2026-12-17T15:15:48Z",
+      "completedAt": "2026-12-17T15:16:44Z",
+      "duration_seconds": 56.0,
+      "python_version": "3.11.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements-dev.txt",
+        "Run python -m ruff check .",
+        "Run python -m ruff format --check .",
+        "Run python -m pytest -q --junitxml=reports/pytest.xml",
+        "Run python scripts/smoke.py",
+        "Run python scripts/smoke.py --ticket-failure",
+        "Run python scripts/smoke.py --ticket-reconciliation",
+        "Run python scripts/restart_smoke.py",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "pytest_summary": "219 passed, 1 warning in 13.58s",
+      "tests": {
+        "tests": 219,
+        "failures": 0,
+        "errors": 0,
+        "skipped": 0
+      }
+    },
+    {
+      "name": "browser",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154419764232",
+      "startedAt": "2026-12-17T15:16:52Z",
+      "completedAt": "2026-12-17T15:18:50Z",
+      "duration_seconds": 118.0,
+      "python_version": "3.13.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements-browser.txt",
+        "Run python -m playwright install --with-deps chromium",
+        "Allow the CI Chromium binary to create its sandbox",
+        "Run python scripts/browser_smoke.py",
+        "Remove the temporary Chromium profile",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "runtime_report": {
+        "status": "passed",
+        "runtime": "passed",
+        "browser_version": "145.0.7632.6",
+        "playwright_version": "1.58.0",
+        "tests": {
+          "tests": 9,
+          "failures": 0,
+          "errors": 0,
+          "skipped": 0
+        }
+      },
+      "pytest_summary": "9 passed in 89.05s (0:01:29)",
+      "chromium_sandbox_requested": true
+    },
+    {
+      "name": "containers (ticket-failure)",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154419764264",
+      "startedAt": "2026-12-17T15:16:49Z",
+      "completedAt": "2026-12-17T15:17:37Z",
+      "duration_seconds": 48.0,
+      "python_version": "3.13.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements.txt",
+        "Run docker version && docker compose version",
+        "Run python scripts/compose_smoke.py --scenario ticket-failure",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "runtime_report": {
+        "status": "passed",
+        "runtime": "passed",
+        "cleanup": "passed",
+        "preflight": {
+          "status": "ready",
+          "target": "local-unix",
+          "compose_version": "2.38.2"
+        },
+        "checks": [
+          {
+            "name": "configuration",
+            "status": "passed"
+          },
+          {
+            "name": "image_build",
+            "status": "passed"
+          },
+          {
+            "name": "startup",
+            "status": "passed"
+          },
+          {
+            "name": "port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "console_api_contract",
+            "status": "passed"
+          },
+          {
+            "name": "scenario_1",
+            "status": "passed"
+          },
+          {
+            "name": "controller_restart",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "restart_persistence",
+            "status": "passed"
+          },
+          {
+            "name": "cleanup",
+            "status": "passed"
+          }
+        ],
+        "controller_port_changed": true
+      },
+      "docker_engine_version": "28.0.4"
+    },
+    {
+      "name": "containers (normal)",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154419764337",
+      "startedAt": "2026-12-17T15:16:49Z",
+      "completedAt": "2026-12-17T15:17:34Z",
+      "duration_seconds": 45.0,
+      "python_version": "3.13.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements.txt",
+        "Run docker version && docker compose version",
+        "Run python scripts/compose_smoke.py --scenario normal",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "runtime_report": {
+        "status": "passed",
+        "runtime": "passed",
+        "cleanup": "passed",
+        "preflight": {
+          "status": "ready",
+          "target": "local-unix",
+          "compose_version": "2.38.2"
+        },
+        "checks": [
+          {
+            "name": "configuration",
+            "status": "passed"
+          },
+          {
+            "name": "image_build",
+            "status": "passed"
+          },
+          {
+            "name": "startup",
+            "status": "passed"
+          },
+          {
+            "name": "port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "console_api_contract",
+            "status": "passed"
+          },
+          {
+            "name": "scenario_1",
+            "status": "passed"
+          },
+          {
+            "name": "scenario_2",
+            "status": "passed"
+          },
+          {
+            "name": "controller_restart",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "restart_persistence",
+            "status": "passed"
+          },
+          {
+            "name": "cleanup",
+            "status": "passed"
+          }
+        ],
+        "controller_port_changed": true
+      },
+      "docker_engine_version": "28.0.4"
+    },
+    {
+      "name": "containers (reconciliation)",
+      "conclusion": "success",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50085963135/job/154419764359",
+      "startedAt": "2026-12-17T15:16:50Z",
+      "completedAt": "2026-12-17T15:17:48Z",
+      "duration_seconds": 58.0,
+      "python_version": "3.13.18",
+      "successful_steps": [
+        "Set up job",
+        "Run actions/checkout@v6",
+        "Run actions/setup-python@v6",
+        "Run python -m pip install -r requirements.txt",
+        "Run docker version && docker compose version",
+        "Run python scripts/compose_smoke.py --scenario reconciliation",
+        "Post Run actions/setup-python@v6",
+        "Post Run actions/checkout@v6",
+        "Complete job"
+      ],
+      "artifact_upload": "skipped",
+      "runtime_report": {
+        "status": "passed",
+        "runtime": "passed",
+        "cleanup": "passed",
+        "preflight": {
+          "status": "ready",
+          "target": "local-unix",
+          "compose_version": "2.38.2"
+        },
+        "checks": [
+          {
+            "name": "configuration",
+            "status": "passed"
+          },
+          {
+            "name": "image_build",
+            "status": "passed"
+          },
+          {
+            "name": "startup",
+            "status": "passed"
+          },
+          {
+            "name": "port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "console_api_contract",
+            "status": "passed"
+          },
+          {
+            "name": "scenario_1",
+            "status": "passed"
+          },
+          {
+            "name": "controller_restart",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_nexus",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_demo",
+            "status": "passed"
+          },
+          {
+            "name": "restarted_port_inventory",
+            "status": "passed"
+          },
+          {
+            "name": "restart_persistence",
+            "status": "passed"
+          },
+          {
+            "name": "cleanup",
+            "status": "passed"
+          }
+        ],
+        "controller_port_changed": true
+      },
+      "docker_engine_version": "28.0.4"
+    }
+  ]
+}

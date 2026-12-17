@@ -213,7 +213,8 @@ A preflight-only result can be `ready`; it cannot be a runtime pass. Missing pre
 Reports/logs persist outside the disposable context, with generated credentials redacted. A minimal
 credential-free cleanup configuration and a pinned local-socket argument list support recovery if
 teardown fails. Container unit tests replace Docker commands while exercising real API records;
-actual image/network/volume behavior requires a real engine. See `CONTAINER_CHECKS.md`.
+actual image/port/volume/restart checks ran separately on a real engine in public CI.
+See `CONTAINER_CHECKS.md` and the observed `VALIDATION.md` record.
 
 ## Browser regression layer
 

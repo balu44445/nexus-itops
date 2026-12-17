@@ -56,7 +56,7 @@ evidence. [Architecture](ARCHITECTURE.md) explains the state machine and authori
 | Persistence | Transactional audit/jobs, schema upgrades, startup guard | Local SQLite; no distributed lease or tamper-proof claim |
 | ITSM delivery | Mock ledger, review/retry, correlation reconciliation, optional REST adapter | Live ServiceNow remains unvalidated |
 | Verification | Backend/process tests, browser UI flows, downloaded event-trace checks | Controlled faults; no production accuracy/MTTR claim |
-| Delivery tooling | Local runners, Compose verification, GitHub Actions configuration | Actual runtime/remote execution must be evidenced separately |
+| Delivery tooling | Local runners, real Compose scenarios, public GitHub Actions checks | Ubuntu CI and local evidence linked in validation; no production deployment |
 
 Memory pressure is a simulated gauge/flag, not host memory exhaustion or a diagnosed real leak.
 Correlation visibility is not global uniqueness or exactly-once delivery. Browser viewport checks

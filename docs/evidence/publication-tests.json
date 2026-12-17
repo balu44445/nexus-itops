@@ -1,0 +1,12 @@
+{
+  "version": "0.8.0",
+  "checked_at": "2026-12-17",
+  "source_commit": "e70d0ba03dbecc229f4ba31e93fb95ede2a5d923",
+  "runtime": "Python 3.13.11, Darwin arm64",
+  "tests": 217,
+  "errors": 0,
+  "failures": 0,
+  "skipped": 0,
+  "junit_seconds": 44.892,
+  "warning": "Upstream Starlette TestClient httpx deprecation"
+}

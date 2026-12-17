@@ -1,68 +1,79 @@
-# Validation record — v0.8
+# Validation record — public MVP
 
-Performed December 15, 2026 (America/New_York). All operational checks used isolated local Python
-services and mock ITSM. No production infrastructure, paid service, or live ServiceNow was used.
+The public repository is [balu44445/nexus-itops](https://github.com/balu44445/nexus-itops).
+The earlier [v0.8 local checkpoint](VALIDATION_V0_8.md) retains the original browser results,
+recordings, and the unavailable local Docker preflight. Publication checks are recorded below.
+All operational checks use disposable local services and mock ITSM. Live ServiceNow and production
+infrastructure were not used.
 
-## Backend and harness checks
+## Local publication checks
 
-**210 tests passed**, zero failures, errors, or skips, in a fresh Python 3.13 environment on macOS
-arm64. The console reported 32.57 seconds; the [JUnit-derived summary](evidence/v0.8-tests.json)
-retains the measured duration and runtime. Ruff checks/formatting, JavaScript syntax, and dependency
-consistency passed. The upstream Starlette TestClient deprecation warning remains.
+On December 17, 2026, **217 tests passed** on Python 3.13.11 / macOS arm64, with zero failures,
+errors, or skips. The console reported 44.91 seconds. The [JUnit-derived summary](evidence/publication-tests.json)
+retains the measured duration and tested source commit. Ruff lint and formatting passed.
+The upstream Starlette TestClient/httpx deprecation warning remains.
 
-The existing detection, policy, health verification, persistence, schema upgrade, process ownership,
-delivery, reconciliation, metrics, trace, and container-harness cases pass. Source-tree execution
-was used; an installable wheel was not built in this checkpoint.
+After the Docker restart fix, all **46 container-harness tests passed** locally (5.46 seconds).
+The success case exercises a changed controller port, and negative cases reject unsafe or duplicate
+bindings after restart. Ruff lint and formatting passed again.
 
-## Real Chromium browser regression
+New cases cover current Compose version strings and refusal of legacy/invalid versions or missing
+required capabilities. Existing tests cover incident evidence, approval/execution gates, health
+verification, durable delivery, reconciliation, migrations, controller ownership, and harness cleanup.
 
-**9 browser cases passed**, with zero failures, errors, or skips. The final console run reported
-105.19 seconds. The [browser report](evidence/v0.8-browser.json) retains actual browser/library
-versions, JUnit duration, viewport sizes, and per-case page/network error metadata.
+## Public CI
 
-The four scenarios ran at desktop (1440×1000) and narrow (390×844) viewports. A separate ninth case
-covered cancellation, Escape, disconnect, reload, and empty browser storage. Observed outcomes:
+On December 17, 2026, [run 50085963135](https://github.com/balu44445/nexus-itops/actions/runs/50085963135)
+completed successfully on source commit `f02ddef47f4c9870e6109c67ef3f68b2d0574eb2`.
+All six jobs passed on standard GitHub-hosted Ubuntu 24.04 runners. The
+[API/log-derived CI summary](evidence/publication-ci.json) retains job links, timestamps, exact
+runtime versions, observed check summaries, and artifact-upload status.
 
-- Injection, preview, approval, execution, delivery retry, and ticket attachment used visible UI
-  controls and confirmation dialogs against real local services.
-- Operator execution remained disabled before approval and until preview after reconnecting.
-  Approver access offered authorization without an execution control.
-- Both recovery runbooks resolved the intended fault and displayed three verification samples.
-- The failed-create scenario required duplicate-risk acknowledgement, then recorded create/note
-  attempt counts of **2/1**. The acknowledgement-loss scenario attached the existing ticket and
-  retained create/note attempt counts of **1/1**.
-- Every recovery case exported an actual browser download. The downloaded application event trace
-  passed the offline workflow checker. Retained examples: [memory](evidence/v0.8-browser-memory-trace.json)
-  and [reconciliation](evidence/v0.8-browser-reconciliation-trace.json).
-- The tests recorded **zero browser page errors and zero unexpected external page requests**.
-  No tested layout had horizontal document overflow. Reload/disconnect cleared access, the token
-  input, and loaded records; cookies/local storage/session storage stayed empty.
-- Screenshot review identified crowded audit/delivery metadata. Separators were added and all nine
-  cases were rerun successfully against the final rendering.
+| Check | Observed result |
+| --- | --- |
+| Python 3.11.18 | 219 tests passed, zero failures/errors/skips; lint, formatting, all three smoke modes, and restart demo passed |
+| Python 3.13.18 | Same 219 tests and all smoke/restart checks passed |
+| Chromium 145.0.7632.6 / Playwright 1.58.0 | All 9 browser cases passed, zero failures/errors/skips; console reported 89.05 seconds |
+| Docker normal | Both fault scenarios, console/API contracts, persisted history after restart, and cleanup passed |
+| Docker ticket failure | Reviewed retry, recovery, persisted history after restart, and cleanup passed |
+| Docker reconciliation | Existing-ticket attachment, recovery, persisted history after restart, and cleanup passed |
 
-Each case owned a temporary database/ledger, loopback ports, three service processes, and a fresh
-browser context. Public fixture credentials were passed through env; the ordinary `.env` and user
-Chrome profile were excluded. Detection used a shorter fixture sampling interval. Native browser
-sandboxing stayed enabled. Fixtures closed contexts/video files and stopped their owned services.
+Docker Engine was **28.0.4**, Compose **2.38.2**, and the host-side clients used Python 3.13.18.
+Each container job built images, started three real services, verified exact loopback bindings,
+ran the demonstration clients, compared traces/jobs after controller restart, and removed its owned
+containers, network, and volume. Docker assigned a different controller host port after restart
+in **all three jobs**; the checker rediscovered and revalidated that binding before reconnecting.
+This does not claim a particular Python patch version inside the floating `python:3.13-slim` image.
 
-Actual UI artifacts: [console screenshot](assets/console.png), [memory recovery recording](assets/browser-demo.webm),
-and [ticket reconciliation recording](assets/reconciliation-demo.webm). These are fast automated UI
-recordings, not narrated presentations. Full browser network traces/HARs were not captured.
+The Python jobs independently ran normal recovery, failed-ticket retry, acknowledgement-loss
+reconciliation, and forced process-restart smoke demos. The browser suite drove real UI controls at
+desktop/narrow widths, checked trace downloads and workflow consistency, and checked cancellation,
+access clearing, and browser storage. Native Chromium sandboxing was requested; a binary-specific
+AppArmor namespace profile on the disposable runner enabled launch, and its removal step passed.
 
-## Remaining execution limits
+Earlier runs exposed unsupported Ubuntu/Playwright pairing, an overly narrow Compose version gate,
+internal-network port publication, Chromium namespace permission, and ephemeral-port reassignment.
+Those failures were corrected and the complete matrix rerun successfully. The project bridge permits
+outbound traffic; it is not an egress firewall. Compose remains mock-only for ITSM.
 
-The actual [container preflight](evidence/v0.8-container-preflight.json) again reported
-**blocked / DockerCLIUnavailable**, runtime **not_run**, exit **2**. No image build, container
-networking/volume test, or container restart result is claimed. This repository still has no Git
-remote configured, and the new browser CI job plus existing CI jobs have not been executed remotely.
+Artifact uploads were **skipped in all six jobs**. Runtime files are not claimed as uploaded or retained
+on GitHub; this summary derives from public job logs/API metadata. The selected local UI videos,
+screenshots, and event traces remain in the earlier checkpoint. Report uploads are opt-in via
+`NEXUS_UPLOAD_ARTIFACTS=true` with one-day retention. No paid service or production infrastructure was used.
+Documentation-only commits may follow the tested source commit to publish this evidence.
 
-Only the pinned Chromium build was tested locally. Narrow viewport coverage is not a physical-phone
-or cross-browser test. Live ServiceNow, enterprise identity, distributed execution, production load,
-real host memory exhaustion, and formal GENESIS integration remain outside validated scope.
-No browser test duration establishes production MTTR, diagnosis accuracy, or an SLA.
+## Scope
 
-## Previous checkpoints
+The current laptop still lacks an executable Docker CLI. The actual Docker execution above occurred on disposable Ubuntu CI, not this laptop. Local Chromium
+evidence is retained at the earlier checkpoint; the successful browser CI run is a separate execution. Narrow viewport checks do not establish physical-phone or cross-browser
+support. All demonstrations use two controlled fault families and mock tickets.
 
-Historical validation: [v0.7](VALIDATION_V0_7.md), [v0.6](VALIDATION_V0_6.md),
-[v0.5](VALIDATION_V0_5.md), [v0.4](VALIDATION_V0_4.md), [v0.3](VALIDATION_V0_3.md),
-[v0.2](VALIDATION_V0_2.md), [v0.1](VALIDATION_V0_1.md).
+Live ServiceNow, enterprise identity, distributed execution, production load, real host memory
+exhaustion, and formal GENESIS integration remain outside validated scope. Neither scripted timings
+nor test durations establish production MTTR, diagnostic accuracy, or an SLA.
+
+## Earlier checkpoints
+
+Historical validation: [v0.8](VALIDATION_V0_8.md), [v0.7](VALIDATION_V0_7.md),
+[v0.6](VALIDATION_V0_6.md), [v0.5](VALIDATION_V0_5.md), [v0.4](VALIDATION_V0_4.md),
+[v0.3](VALIDATION_V0_3.md), [v0.2](VALIDATION_V0_2.md), [v0.1](VALIDATION_V0_1.md).

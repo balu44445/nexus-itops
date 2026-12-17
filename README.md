@@ -29,7 +29,8 @@ Screen from the isolated mock-ITSM lab. [Recorded browser run](docs/assets/brows
 
 ## Quick start: Python
 
-Requires Python 3.11+ on Linux or macOS and three free loopback ports: 8000, 8001, and 8002. Run from this repository:
+Requires Python 3.11+ on Linux or macOS and three free loopback ports: 8000, 8001, and 8002.
+Clone the repository and start the local lab:
 
 ```sh
 git clone https://github.com/balu44445/nexus-itops.git
@@ -202,9 +203,10 @@ restart, and removes its owned containers/network/volume. Reports distinguish `p
 `blocked`, and `failed`; a cleanup failure cannot produce an overall pass. It does not load the normal
 `.env` or alter its lab data. See [container checks and exit codes](docs/CONTAINER_CHECKS.md).
 
-Docker and remote GitHub Actions remain **unexecuted here**. The actual local container command
-reported `blocked / DockerCLIUnavailable`, rather than claiming a runtime pass. The configured CI
-matrix covers normal recovery, ticket failure, and reconciliation on separate container labs.
+The [public CI container matrix](https://github.com/balu44445/nexus-itops/actions/runs/50085963135) passed normal recovery, ticket failure, and reconciliation
+on separate Docker labs, including restart persistence and cleanup. The current laptop still reports
+`blocked / DockerCLIUnavailable`; the real container results come from Ubuntu CI. See
+[validation](docs/VALIDATION.md) for the tested commit and scope.
 
 ## End-to-end flow
 
@@ -296,8 +298,8 @@ concurrent execution, interrupted execution, SQLite persistence, failed verifica
 ServiceNow HTTP contract test. `scripts/demo.py` separately exercises real sockets and the automatic
 background detector. CI also runs `scripts/smoke.py`. Report uploads are opt-in with the repository variable
 `NEXUS_UPLOAD_ARTIFACTS=true` and one-day retention; local reports and CI logs remain available. GitHub Actions is
-configured for Python 3.11 and 3.13; remote CI results must be
-observed after publishing rather than assumed. See [validation](docs/VALIDATION.md) for actual local results.
+tested on Python 3.11 and 3.13. See [validation](docs/VALIDATION.md) for actual local and remote results,
+the tested source commit, and repeatable commands.
 
 ## Optional ServiceNow sandbox adapter
 

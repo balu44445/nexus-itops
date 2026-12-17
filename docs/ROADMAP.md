@@ -6,8 +6,8 @@ Implemented: a synthetic incident, deterministic evidence correlation, constrain
 approval/dry-run, verification, SQLite audit, lightweight metrics, mock ITSM and optional REST adapter,
 tests, local launcher, Compose configuration, and a reproducible measurement script.
 
-See `VALIDATION.md` for exactly which checks were run. Configuration and test coverage are not proof
-that Docker, live ServiceNow, remote CI, or production workloads have been validated.
+See `VALIDATION.md` for exactly which checks were run. Use its retained execution evidence for Docker and remote CI outcomes. Live ServiceNow and
+production workloads remain outside validated scope.
 
 ## Increment 2: dependency recovery, measurement, and exportable evidence
 
@@ -17,7 +17,7 @@ to both service instances. Recovery samples must remain healthy on consistent in
 
 An isolated smoke runner now starts and cleans up its own lab. The benchmark runner records healthy
 baselines, repeated trials, counts and latency distributions, and retains raw data. CI runs both
-scenario demos and uploads evidence. Versioned traces and an offline consistency checker expose
+scenario demos; report uploads are opt-in. Versioned traces and an offline consistency checker expose
 approval-before-execution and verification-before-resolution evidence without claiming a GENESIS
 integration or formal proof. See `VALIDATION.md` for observed tests and measured local results.
 
@@ -63,7 +63,7 @@ Implemented: a source-only staged build context, local Docker endpoint checks, g
 credentials, loopback port discovery, three verification modes, console API contract checks, restart
 history comparison, redacted logs, and owned cleanup with recovery instructions. Reports distinguish
 readiness, blocking, runtime success, and cleanup failure. The CI container matrix runs after Python
-checks. Actual Docker/remote CI execution remains blocked here, not validated by source configuration.
+checks. All three scenarios subsequently passed on real Docker in public Ubuntu CI.
 See `CONTAINER_CHECKS.md` and the observed validation record.
 
 ## Increment 8: automated browser workflows and portfolio evidence
@@ -74,13 +74,14 @@ real trace downloads and consistency checks, screenshots/videos, and a separate 
 The suite drives the actual console for injection, approval, execution, retry, and attachment.
 It blocks unexpected external page requests and uses public fixture credentials in disposable labs.
 A case study and recorded UI example support portfolio presentation. See `BROWSER_TESTS.md` and
-`VALIDATION.md` for actual outcomes; remote CI and Docker remain separately unverified.
+`VALIDATION.md` for actual local and public CI outcomes.
 
 ## Immediate next milestones
 
-1. **Execute container and CI checks:** run the new isolated container commands, both Python CI
-   versions, and uploaded artifacts in real runtimes. Docker is unavailable in the current
-   environment and this repository has no configured remote; neither runtime result is claimed.
+1. **Public verification delivered:** the repository is published at
+   [balu44445/nexus-itops](https://github.com/balu44445/nexus-itops). Both Python versions and all
+   three real Docker scenarios passed. The validation record retains exact browser/CI results;
+   local Docker availability remains separate. Artifact uploads stay opt-in.
 2. **Portfolio walkthrough:** review the retained UI recording and case study, record a narrated
    walkthrough if desired, and tailor resume statements to a supplied target JD. Local automated
    Chromium checks are implemented; cross-browser/physical-device coverage remains optional.

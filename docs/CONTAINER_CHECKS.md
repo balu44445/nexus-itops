@@ -1,8 +1,8 @@
 # Container verification
 
-Version 0.7 adds a repeatable container verification command and a GitHub Actions container matrix.
-The implementation and its failure handling were tested locally. **Docker runtime and remote CI
-have not run in the current environment.** A blocked report is retained instead of a container pass.
+The container verification command and three-scenario GitHub Actions matrix have passed on real
+Docker Engine in [public Ubuntu CI](https://github.com/balu44445/nexus-itops/actions/runs/50085963135). The local laptop still lacks Docker; its blocked preflight
+is retained separately. See [the validation record](VALIDATION.md) for the tested commit and evidence.
 
 ## Run locally when Docker is available
 
@@ -82,18 +82,19 @@ before `up` does not start or remove application resources.
 The container job waits for the Python test matrix and runs `normal`, `ticket-failure`, and
 `reconciliation` as separate isolated projects. Report uploads are opt-in via `NEXUS_UPLOAD_ARTIFACTS=true`, including on failure,
 with one-day retention. They are disabled by default to avoid consuming billed artifact storage.
-Local runners retain their full reports, and CI logs remain available. The workflow
-is source configuration until it runs in a repository with a configured Git remote and a suitable
-runner. No remote repository was created, pushed, or billed during local work.
+Local runners retain their full reports, and CI logs remain available. The public repository uses
+standard GitHub-hosted Ubuntu 24.04 runners. All three Docker scenarios passed, including image builds,
+readiness, loopback publication, runtime demos, persisted history after restart, and owned cleanup.
 
 The current computer has no executable Docker CLI; the actual container command reported
 `blocked / DockerCLIUnavailable`, with runtime `not_run`. Unit tests use a simulated Docker command
 transport and real in-process FastAPI records to check orchestration, report gating, and cleanup.
-They do not prove image builds, port publication, network isolation, volume ownership, or container
-restart behavior. Run the commands above on a supported local Docker engine to establish those facts.
+Those unit tests do not establish actual Docker behavior. The separate public CI run above provides
+real image, port publication, volume persistence, and container restart checks. It does not prove
+production security or outbound network isolation.
 
-The interactive console workflow was checked in v0.5. Automated browser regression, production or
-remote infrastructure, live ServiceNow, and distributed execution remain outside this checkpoint.
+Automated browser regression has a separate job and [validation record](VALIDATION.md). Production
+infrastructure, live ServiceNow, and distributed execution remain outside the validated scope.
 
 The runner follows Docker's documented [context endpoint behavior](https://docs.docker.com/engine/manage-resources/contexts/),
 [builder selection](https://docs.docker.com/reference/cli/docker/compose/build/),
