@@ -1,10 +1,10 @@
 {
   "version": "0.9.0",
   "runtime": "Python 3.13.11, Darwin arm64",
-  "tests": 257,
+  "tests": 266,
   "failures": 0,
   "errors": 0,
   "skipped": 0,
-  "junit_seconds": 36.544,
+  "junit_seconds": 45.299,
   "warning": "Upstream Starlette TestClient/httpx deprecation"
 }

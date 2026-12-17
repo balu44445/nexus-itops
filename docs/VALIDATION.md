@@ -6,15 +6,16 @@ is preserved in [the v0.8 public record](VALIDATION_V0_8_PUBLIC.md).
 
 ## Backend and safety controls
 
-**257 tests passed**, with zero failures/errors/skips, on Python 3.13.11 / macOS arm64. The console
-reported **36.57 seconds**; [the JUnit-derived summary](evidence/v0.9-tests.json) retains measured
+**266 tests passed**, with zero failures/errors/skips, on Python 3.13.11 / macOS arm64. The console
+reported **45.33 seconds**; [the JUnit-derived summary](evidence/v0.9-tests.json) retains measured
 runtime. Ruff lint/format and JavaScript syntax checks passed. The upstream Starlette TestClient/httpx
 deprecation warning remains.
 
 The new cases cover staging defaults, strict flags, authentication/role boundaries, deployment-gate
 refusal, stale-resume rejection, persisted controls, transaction rollback, malformed stored controls,
 paused preflight, approval preservation, in-flight verification, continued monitoring/delivery,
-worker/database readiness failures, and schema upgrade/downgrade protection.
+worker/database readiness failures, schema upgrade/downgrade protection, and rejection of non-finite
+monitor/verification/approval timing that would defeat freshness or expiry bounds.
 
 ## Real local processes
 

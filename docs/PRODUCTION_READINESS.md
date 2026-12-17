@@ -32,7 +32,7 @@ lab; setting a host profile variable alone does not convert it into a staging de
 | `NEXUS_DEMO_CONTROLS_ENABLED` | `true` | `false` |
 
 New flags and `NEXUS_MONITOR_ENABLED` accept only `true` or `false` (case-insensitive). Malformed
-values refuse startup. Unsupported profiles, including `production`, are rejected. In a disposable
+values refuse startup. Monitor, verification, and approval timing must be finite. Unsupported profiles, including `production`, are rejected. In a disposable
 mock-only lab, explicitly enabling a capability permits its use; it does not relax approvals,
 allowlisted actions, fresh evidence checks, role separation, or verification requirements.
 

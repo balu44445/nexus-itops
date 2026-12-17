@@ -1,3 +1,4 @@
+import math
 import os
 from dataclasses import dataclass
 from urllib.parse import urlsplit
@@ -75,7 +76,11 @@ class Settings:
         if any(len(t) < 24 for t in tokens) or len(set(tokens)) != 3:
             raise ValueError("Three distinct secrets of at least 24 characters are required")
         if (
-            self.failure_threshold < 2
+            not all(
+                math.isfinite(value)
+                for value in (self.poll_seconds, self.verification_delay, self.approval_ttl_seconds)
+            )
+            or self.failure_threshold < 2
             or self.verification_samples < 2
             or self.poll_seconds <= 0
             or self.verification_delay < 0

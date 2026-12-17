@@ -54,6 +54,13 @@ def test_malformed_environment_flags_fail_startup(monkeypatch, variable, value):
         Settings.from_env()
 
 
+@pytest.mark.parametrize("field", ["poll_seconds", "verification_delay", "approval_ttl_seconds"])
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_nonfinite_timing_cannot_disable_readiness_or_expiry_bounds(field, value):
+    with pytest.raises(ValueError, match="Invalid detection"):
+        Settings(OPERATOR, APPROVER, DEMO, **{field: value})
+
+
 def test_staging_environment_defaults_and_explicit_capability(monkeypatch):
     for key, token in [
         ("NEXUS_OPERATOR_TOKEN", OPERATOR),
