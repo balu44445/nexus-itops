@@ -362,15 +362,22 @@ def run(scenario="normal", preflight_only=False, directory=None):
             env,
             120,
         )
-        ports = {}
-        for variable, service, internal in [
-            ("NEXUS_PORT", "nexus", 8000),
-            ("DEMO_PORT", "demo", 8001),
-            ("INVENTORY_PORT", "inventory", 8002),
-        ]:
-            output = checked("port_" + service, [*compose, "port", service, str(internal)], env)
-            ports[variable] = str(bound_port(output))
-        require(len(set(ports.values())) == 3, "DuplicatePortBinding")
+
+        def discover_ports(phase=""):
+            ports = {}
+            for variable, service, internal in [
+                ("NEXUS_PORT", "nexus", 8000),
+                ("DEMO_PORT", "demo", 8001),
+                ("INVENTORY_PORT", "inventory", 8002),
+            ]:
+                output = checked(
+                    phase + "port_" + service, [*compose, "port", service, str(internal)], env
+                )
+                ports[variable] = str(bound_port(output))
+            require(len(set(ports.values())) == 3, "DuplicatePortBinding")
+            return ports
+
+        ports = discover_ports()
         env.update(ports)
         with httpx.Client(
             base_url="http://127.0.0.1:" + ports["NEXUS_PORT"], trust_env=False, timeout=3
@@ -399,9 +406,17 @@ def run(scenario="normal", preflight_only=False, directory=None):
                 checked("scenario_" + str(index + 1), command, env, 60)
             before = history_snapshot(client, operator, 2 if scenario == "normal" else 1)
             checked("controller_restart", [*compose, "restart", "nexus"], env, 60)
-            wait_for_health(client)
-            inspect_console(client, operator, approver)
-            after = history_snapshot(client, operator, len(before))
+            # Docker can allocate a different ephemeral host port on container restart.
+            restarted_ports = discover_ports("restarted_")
+            report["controller_port_changed"] = ports["NEXUS_PORT"] != restarted_ports["NEXUS_PORT"]
+            with httpx.Client(
+                base_url="http://127.0.0.1:" + restarted_ports["NEXUS_PORT"],
+                trust_env=False,
+                timeout=3,
+            ) as restarted:
+                wait_for_health(restarted)
+                inspect_console(restarted, operator, approver)
+                after = history_snapshot(restarted, operator, len(before))
             require(before == after, "HistoryChangedAcrossRestart")
             report["history"] = after
             report["checks"].append({"name": "restart_persistence", "status": "passed"})
@@ -422,6 +437,9 @@ def run(scenario="normal", preflight_only=False, directory=None):
             try:
                 code, output = execute([*compose, "logs", "--no-color", "--tail", "200"], env, 30)
                 log("services", output)
+                if report["status"] == "failed":
+                    for line in (directory / "services.log").read_text().splitlines()[-40:]:
+                        print(json.dumps({"service_log": line[:1000]}), flush=True)
                 report["service_logs"] = "saved" if code == 0 else "unavailable"
             except BaseException as exc:
                 report["service_logs"] = "unavailable"
@@ -445,7 +463,15 @@ def run(scenario="normal", preflight_only=False, directory=None):
             json.dumps(
                 {
                     key: report[key]
-                    for key in ["status", "runtime", "cleanup", "preflight", "reason", "checks"]
+                    for key in [
+                        "status",
+                        "runtime",
+                        "cleanup",
+                        "preflight",
+                        "reason",
+                        "checks",
+                        "controller_port_changed",
+                    ]
                     if key in report
                 }
             ),

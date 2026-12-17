@@ -204,8 +204,13 @@ def fake_lab(lab, monkeypatch, failure=None):
         if "port" in command:
             if failure == "binding":
                 return 0, "0.0.0.0:48123"
+            restarted = any("restart" in c for c in calls)
+            if restarted and failure == "restart-binding":
+                return 0, "0.0.0.0:48126"
+            if restarted and failure == "restart-duplicate":
+                return 0, "127.0.0.1:48126"
             return 0, {
-                "nexus": "127.0.0.1:48123",
+                "nexus": "127.0.0.1:48126" if restarted else "127.0.0.1:48123",
                 "demo": "127.0.0.1:48124",
                 "inventory": "127.0.0.1:48125",
             }[command[-2]]
@@ -221,7 +226,16 @@ def fake_lab(lab, monkeypatch, failure=None):
 
 def test_success_requires_contract_scenarios_restart_and_cleanup(lab, tmp_path, monkeypatch):
     calls = fake_lab(lab, monkeypatch)
+    urls = []
+
+    def client(**kwargs):
+        urls.append(kwargs["base_url"])
+        return nullcontext(lab["api"])
+
+    monkeypatch.setattr(check.httpx, "Client", client)
     report = check.run(directory=tmp_path / "report")
+    assert urls == ["http://127.0.0.1:48123", "http://127.0.0.1:48126"]
+    assert sum("port" in command for command in calls) == 6
     assert report["status"] == report["runtime"] == report["cleanup"] == "passed"
     assert len(report["history"]) == 2
     assert calls[-1][-5:] == ["down", "--volumes", "--remove-orphans", "--timeout", "10"]
@@ -243,6 +257,15 @@ def test_partial_start_or_interrupt_attempts_owned_cleanup(lab, tmp_path, monkey
     assert report["status"] == "failed" and report["runtime"] == "failed"
     assert report["cleanup"] == "passed" and "down" in calls[-1]
     assert (tmp_path / "report/cleanup.json").exists()
+
+
+@pytest.mark.parametrize("failure", ["restart-binding", "restart-duplicate"])
+def test_restart_revalidates_bindings_and_cleans_up(lab, tmp_path, monkeypatch, failure):
+    calls = fake_lab(lab, monkeypatch, failure)
+    report = check.run(directory=tmp_path / "report")
+    assert report["status"] == report["runtime"] == "failed"
+    assert report["reason"] in {"UnexpectedPortBinding", "DuplicatePortBinding"}
+    assert report["cleanup"] == "passed" and "down" in calls[-1]
 
 
 def test_failed_cleanup_cannot_be_reported_as_a_pass(lab, tmp_path, monkeypatch):

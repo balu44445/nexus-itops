@@ -47,6 +47,8 @@ ServiceNow calls. Builds may download the public base image and pinned Python pa
    demonstration clients. Each starts from empty isolated incident history.
 5. All expected incidents resolve, their workflows pass consistency checks, and their delivery jobs
    finish. Restarting the controller must preserve the exact per-incident traces and delivery records.
+   The runner rediscovers/revalidates all host bindings after restart, since Docker can reassign
+   ephemeral host ports, and opens a fresh controller client before comparing persisted history.
 6. Owned containers, network, and disposable volume are removed successfully. Failed cleanup makes
    the overall result fail even if the recovery scenarios passed.
 
