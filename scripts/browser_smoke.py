@@ -84,7 +84,7 @@ def main():
         report["tests"] = counts
         passed = (
             code == 0
-            and counts["tests"] == 9
+            and counts["tests"] == 10
             and all(counts[key] == 0 for key in ["failures", "errors", "skipped"])
         )
         report["status"] = report["runtime"] = "passed" if passed else "failed"

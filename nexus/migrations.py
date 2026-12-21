@@ -2,7 +2,7 @@
 
 import sqlite3
 
-CURRENT_VERSION = 2
+CURRENT_VERSION = 3
 
 
 class SchemaError(RuntimeError):
@@ -46,6 +46,9 @@ MIGRATIONS = {
         "CREATE INDEX IF NOT EXISTS ticket_job_status_index ON ticket_jobs(status)",
     ),
     2: ("CREATE INDEX audit_incident_sequence_index ON audit(incident_id, seq)",),
+    # Control state lives in audit. Advance the contract so older binaries that ignore
+    # execution pauses refuse this database rather than silently bypassing the gate.
+    3: (),
 }
 
 

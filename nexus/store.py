@@ -92,6 +92,52 @@ class Store:
         with self.db:
             self._event(incident_id, actor, event, detail or {})
 
+    def execution_control(self):
+        row = self.db.execute(
+            "SELECT seq,at,actor,detail FROM audit WHERE event='execution_control_changed' "
+            "AND incident_id IS NULL ORDER BY seq DESC LIMIT 1"
+        ).fetchone()
+        if row is None:
+            return {"paused": False, "revision": 0, "reason": "No runtime pause recorded"}
+        try:
+            detail = json.loads(row["detail"])
+            if (
+                type(detail.get("version")) is not int
+                or detail.get("version") != 1
+                or type(detail.get("paused")) is not bool
+                or not isinstance(detail.get("reason"), str)
+                or not 8 <= len(detail["reason"].strip()) <= 300
+            ):
+                raise ValueError("Invalid control record")
+            return {
+                "paused": detail["paused"],
+                "revision": row["seq"],
+                "reason": detail["reason"],
+                "actor": row["actor"],
+                "at": row["at"],
+            }
+        except (ValueError, TypeError, AttributeError):
+            return {
+                "paused": True,
+                "revision": row["seq"],
+                "reason": "Stored control requires review",
+                "invalid": True,
+            }
+
+    def set_execution_control(self, paused, expected_revision, reason, actor):
+        # Serialize the revision check and append; the audit row is the durable control state.
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            if self.execution_control()["revision"] != expected_revision:
+                raise ValueError("Execution control changed; refresh before retrying")
+            self._event(
+                None,
+                actor,
+                "execution_control_changed",
+                {"version": 1, "paused": paused, "reason": reason},
+            )
+        return self.execution_control()
+
     def get(self, incident_id: str) -> Incident | None:
         row = self.db.execute(
             "SELECT document FROM incidents WHERE id=?", (incident_id,)

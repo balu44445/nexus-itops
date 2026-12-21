@@ -63,6 +63,50 @@ def recover(page):
     ).to_be_visible()
 
 
+def test_pause_and_approver_resume_through_visible_controls(console):
+    page, lab = console["page"], console["lab"]
+    connect(page, "Operator")
+    page.get_by_label("Reason", exact=True).fill("Pause for a staging review")
+    confirm(page, page.get_by_role("button", name="Pause execution", exact=True))
+    expect(page.locator("#execution-state")).to_have_text("Recovery execution paused")
+    expect(page.get_by_role("button", name="Resume execution", exact=True)).to_have_count(0)
+    # Pausing recovery does not disable the separate, explicitly enabled demo controls.
+    confirm(page, page.locator("#inject"))
+    expect(page.locator("#incident-panel")).to_contain_text("Awaiting approval", timeout=20000)
+    runbook(page)
+    page.get_by_role("button", name="Preview recovery", exact=True).click()
+    expect(page.locator("#message")).to_contain_text("Dry-run complete")
+    expect(
+        page.get_by_role("button", name="Execute approved recovery", exact=True)
+    ).to_be_disabled()
+    connect(page, "Approver")
+    runbook(page)
+    confirm(page, page.get_by_role("button", name="Approve this plan", exact=True))
+    expect(page.locator("#message")).to_contain_text("Plan approved")
+    page.get_by_label("Reason", exact=True).fill("Resume after staging review")
+    confirm(page, page.get_by_role("button", name="Resume execution", exact=True))
+    expect(page.locator("#execution-state")).to_have_text("Recovery execution available")
+    connect(page, "Operator")
+    runbook(page)
+    expect(
+        page.get_by_role("button", name="Execute approved recovery", exact=True)
+    ).to_be_disabled()
+    page.get_by_role("button", name="Preview recovery", exact=True).click()
+    execute = page.get_by_role("button", name="Execute approved recovery", exact=True)
+    expect(execute).to_be_enabled()
+    confirm(page, execute)
+    expect(page.locator("#message")).to_contain_text("Recovery verified", timeout=15000)
+    with httpx.Client(base_url=lab.origin, headers=lab.headers, trust_env=False) as api:
+        controls = api.get("/api/controls/execution").json()
+        assert controls["execution_enabled"] and not controls["paused"]
+        events = api.get("/api/audit").json()
+        changes = [event for event in events if event["event"] == "execution_control_changed"]
+        assert [event["actor"] for event in changes] == ["local-operator", "local-approver"]
+        assert [event["detail"]["paused"] for event in changes] == [True, False]
+        assert api.get("/ready").status_code == 200
+    assert console["errors"] == console["external"] == []
+
+
 @pytest.mark.parametrize("viewport", ["desktop", "mobile"])
 @pytest.mark.parametrize(
     "scenario", ["memory-pressure", "dependency-outage", "ticket-failure", "ticket-reconciliation"]

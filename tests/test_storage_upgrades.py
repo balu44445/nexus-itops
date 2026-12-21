@@ -190,3 +190,33 @@ def test_missing_tables_in_a_versioned_database_are_not_silently_recreated(tmp_p
         db.execute(f"PRAGMA user_version={CURRENT_VERSION}")
     with pytest.raises(SchemaError, match="Unrecognized"):
         Store(str(path))
+
+
+def test_version_two_upgrade_preserves_history_and_advances_execution_contract(tmp_path):
+    path = tmp_path / "version-two.db"
+    incident = legacy_database(path)
+    with sqlite3.connect(path) as db:
+        for version in [1, 2]:
+            for statement in migrations.MIGRATIONS[version]:
+                db.execute(statement)
+        db.execute("PRAGMA user_version=2")
+    store = Store(str(path))
+    try:
+        assert store.schema_version == 3
+        assert store.get(incident.id) == incident
+        assert len(store.audit()) == 1
+        assert store.execution_control()["revision"] == 0
+    finally:
+        store.close()
+
+
+def test_execution_control_database_is_refused_by_old_schema_contract(tmp_path, monkeypatch):
+    path = tmp_path / "paused.db"
+    store = Store(str(path))
+    store.set_execution_control(True, 0, "Keep recovery paused across restarts", "local-operator")
+    store.close()
+    before = path.read_bytes()
+    monkeypatch.setattr(migrations, "CURRENT_VERSION", 2)
+    with pytest.raises(SchemaError, match="newer"):
+        Store(str(path))
+    assert path.read_bytes() == before

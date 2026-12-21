@@ -1,5 +1,6 @@
 import asyncio
 import secrets
+import time
 from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
 from pathlib import Path
 
@@ -17,6 +18,7 @@ from nexus.itsm import adapter_from_env
 from nexus.models import (
     ApproveRequest,
     DemoIncidentRequest,
+    ExecutionControlRequest,
     RemediateRequest,
     TicketReconcileRequest,
     TicketRetryRequest,
@@ -62,11 +64,14 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                     adapter,
                 )
                 app.state.engine, app.state.settings = engine, config
+                app.state.last_monitor_success = None
+                app.state.last_delivery_success = None
 
                 async def monitor():
                     while True:
                         try:
                             await engine.scan()
+                            app.state.last_monitor_success = time.monotonic()
                         except Exception as exc:
                             engine.monitor_errors += 1
                             store.event(
@@ -78,6 +83,7 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                     while True:
                         try:
                             await engine.deliver_tickets()
+                            app.state.last_delivery_success = time.monotonic()
                         except Exception as exc:
                             store.event(
                                 None, "itsm", "ticket_worker_error", {"error": type(exc).__name__}
@@ -88,6 +94,8 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                 delivery_task = (
                     asyncio.create_task(ticket_worker()) if config.monitor_enabled else None
                 )
+                app.state.monitor_task = task
+                app.state.delivery_task = delivery_task
                 try:
                     yield
                 finally:
@@ -130,7 +138,7 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
     async def health():
         return {
             "status": "ok",
-            "mode": "local-demo",
+            "mode": "local-demo" if app.state.settings.profile == "demo" else "local-staging",
             "version": __version__,
             "itsm_mode": app.state.engine.itsm.mode,
             "database_schema": app.state.engine.store.schema_version,
@@ -138,6 +146,40 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             if app.state.settings.db_path == ":memory:"
             else "exclusive-local",
         }
+
+    @app.get("/ready")
+    async def ready():
+        config = app.state.settings
+        stamp = time.monotonic()
+
+        def fresh(task, last, limit):
+            return (
+                task is not None
+                and not task.done()
+                and last is not None
+                and 0 <= stamp - last <= limit
+            )
+
+        try:
+            app.state.engine.store.db.execute("SELECT seq FROM audit LIMIT 1").fetchone()
+            database = True
+        except Exception:
+            database = False
+        checks = {
+            "database": database,
+            "monitor": fresh(
+                app.state.monitor_task,
+                app.state.last_monitor_success,
+                max(10, config.poll_seconds * 3),
+            ),
+            "ticket_worker": fresh(app.state.delivery_task, app.state.last_delivery_success, 10),
+        }
+        ok = all(checks.values())
+        return JSONResponse(
+            {"status": "ready" if ok else "not_ready", "checks": checks},
+            status_code=200 if ok else 503,
+            headers={"Cache-Control": "no-store"},
+        )
 
     @app.get("/metrics", response_class=PlainTextResponse)
     async def metrics():
@@ -150,6 +192,10 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
         gauges = "".join(
             f"# TYPE {name} gauge\n{name} {value}\n"
             for name, value in engine.store.ticket_metrics().items()
+        )
+        gauges += (
+            "# TYPE nexus_execution_enabled gauge\n"
+            f"nexus_execution_enabled {int(engine.controls()['execution_enabled'])}\n"
         )
         return counters + gauges
 
@@ -164,8 +210,20 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             "policy": {
                 "approval_ttl_seconds": app.state.settings.approval_ttl_seconds,
                 "verification_samples": app.state.settings.verification_samples,
+                "execution_enabled": app.state.settings.execution_enabled,
+                "demo_controls_enabled": app.state.settings.demo_controls_enabled,
             },
         }
+
+    @app.get("/api/controls/execution", dependencies=[Depends(principal)])
+    async def execution_control():
+        return app.state.engine.controls()
+
+    @app.post("/api/controls/execution")
+    async def update_execution_control(
+        body: ExecutionControlRequest, actor: str = Depends(principal)
+    ):
+        return app.state.engine.set_execution_control(body, actor)
 
     @app.get("/api/overview", dependencies=[Depends(principal)])
     async def overview():
@@ -177,6 +235,7 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             "counters": engine.store.metrics(),
             "delivery": engine.store.ticket_metrics(),
             "monitor_errors": engine.monitor_errors,
+            "controls": engine.controls(),
         }
 
     @app.post("/api/demo/incidents")

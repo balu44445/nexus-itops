@@ -226,8 +226,22 @@ UI locators perform injection, role switching, preview/approval/execution, revie
 download. Read-only HTTP observations independently check final health and job attempt counts.
 
 Screenshots and videos record visible UI. Full browser network traces/HARs are not captured; NEXUS
-application traces are downloaded and checked separately. The wrapper requires nine executed cases
+application traces are downloaded and checked separately. The wrapper requires ten executed cases
 with zero failures, errors, or skips. Missing browser prerequisites are blocked, and preflight-only
 readiness is distinct from a runtime pass. The wrapper bounds its owned pytest process group; fixture
 cleanup stops services and closes contexts/videos. Browser CI is configured separately from Docker,
 so container unavailability does not prevent local UI verification. See `BROWSER_TESTS.md`.
+
+## Local staging execution controls (v0.9)
+
+The deployment profile sets immutable execution and controller-injection capabilities. Staging
+defaults both to false. Effective execution also requires the latest global audit control to be
+unpaused. The engine checks this after fresh evidence and immediately before committing intent,
+without an intervening await. Pause changes do not acquire the remediation lock, so they can take
+effect during an awaited preflight. Already-started actions retain verification/cleanup semantics.
+
+Global control revisions and audit append share a database transaction. Operators and approvers
+can pause; resuming requires approver access, deployment capability, and the current revision.
+Unknown stored control formats block execution. Schema 3 prevents older controllers that lack the
+gate from opening the database. This remains local single-controller coordination. See
+[staging controls and readiness](PRODUCTION_READINESS.md) for operational semantics and remaining scope.

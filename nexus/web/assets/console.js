@@ -65,7 +65,7 @@ function disconnect(showMessage = true) {
   state.selectedId = null; state.incident = null; state.jobs = []; state.audit = [];
   state.verification = null; state.previewKey = null; state.reconciliation = null;
   state.awaitingFault = null; state.acknowledgements.clear(); state.updated = null;
-  $("access-token").value = "";
+  $("access-token").value = ""; $("control-reason").value = "";
   if ($("action-dialog").open) $("action-dialog").close();
   pendingAction = null;
   render();
@@ -94,6 +94,7 @@ async function refresh() {
         details = await Promise.all([api(path), api(path + "/tickets"), api(`/api/audit?incident_id=${encodeURIComponent(state.selectedId)}&limit=200`), api(path + "/verification")]);
       }
       if (epoch !== state.epoch) return;
+      if (state.overview?.controls?.revision !== overview.controls?.revision) state.previewKey = null;
       state.overview = overview; state.incidents = incidents;
       [state.incident, state.jobs, state.audit, state.verification] = details;
       if (state.previewKey !== planKey()) state.previewKey = null;
@@ -196,7 +197,7 @@ function renderList() {
       element("div", { class: "incident-row" }, element("span", { class: "incident-title" }, "Order service"), element("span", { class: "incident-code" }, short(incident.id))),
       element("div", { class: "incident-row" }, badge(incident.status), incident.ticket_error ? badge("needs_review", "Delivery review") : null),
       element("span", { class: "incident-time" }, when(incident.created_at)))) :
-    [element("p", { class: "empty-small" }, state.token ? "No incidents yet. Inject a demo failure to begin." : "Connect to load incident history.")]));
+    [element("p", { class: "empty-small" }, state.token ? state.overview?.controls?.demo_controls_enabled ? "No incidents yet. Inject a demo failure to begin." : "No incidents recorded. Detected failures will appear here." : "Connect to load incident history.")]));
   $("older").hidden = state.incidents.length < state.limit || state.limit >= 250;
   $("older").disabled = state.busy;
 }
@@ -230,7 +231,7 @@ function renderRunbook(incident) {
     actions.append(button("Execute approved recovery", () => confirmAction("Execute approved recovery?", `${plan.description}\nTarget: ${plan.target}\nThe server will recheck the plan, approval, and service instances before one allowlisted action.`, "Execute recovery", () => post(path + "/remediate", { ...command, dry_run: false }), (result) => {
       state.previewKey = null;
       notify(result.incident.status === "resolved" ? "Recovery verified. Review the recorded health samples and delivery state." : "Recovery did not verify. Review the evidence before a new approval.", result.incident.status === "resolved" ? "success" : "error");
-    }), "warning", incident.status !== "approved" || state.previewKey !== planKey()));
+    }), "warning", incident.status !== "approved" || state.previewKey !== planKey() || !state.overview?.controls?.execution_enabled));
     content.push(element("p", { class: "hint" }, "Preview this plan first. Execution requires approval from the separate approver credential."));
   } else {
     actions.append(button(incident.status === "approved" ? "Renew plan approval" : "Approve this plan", () => confirmAction("Approve this exact plan?", `${plan.description}\nTarget: ${plan.target}\nThis authorizes the current plan only. An operator must separately execute it.`, "Approve plan", () => post(path + "/approve", { plan_id: plan.id }), () => notify("Plan approved. Connect with the operator credential to preview and execute recovery.", "success")), "primary", !["awaiting_approval", "approved", "failed"].includes(incident.status)));
@@ -302,7 +303,7 @@ async function exportTrace() {
 function renderDetail() {
   const incident = state.incident;
   if (!incident || !state.token) {
-    $("incident-panel").replaceChildren(element("div", { class: "empty" }, element("div", { class: "empty-mark", "aria-hidden": "true" }, "N"), element("h2", {}, state.selectedId ? "Loading incident evidence" : "A clear path from failure to recovery"), element("p", {}, state.token ? "Select an incident, or inject a controlled demo failure. NEXUS will collect evidence, propose a constrained runbook, and wait for the right approval." : "Connect to inspect live incidents. Operator and approver credentials remain separate throughout the recovery flow.")));
+    $("incident-panel").replaceChildren(element("div", { class: "empty" }, element("div", { class: "empty-mark", "aria-hidden": "true" }, "N"), element("h2", {}, state.selectedId ? "Loading incident evidence" : "A clear path from failure to recovery"), element("p", {}, state.token ? state.overview?.controls?.demo_controls_enabled ? "Select an incident, or inject a controlled demo failure. NEXUS will collect evidence, propose a constrained runbook, and wait for the right approval." : "Select an incident to inspect its evidence, proposed recovery, and approval state." : "Connect to inspect live incidents. Operator and approver credentials remain separate throughout the recovery flow.")));
     return;
   }
   const tabs = element("div", { class: "tabs", role: "tablist", "aria-label": "Incident views" }, ["evidence", "runbook", "delivery", "audit"].map((name) => element("button", { class: "tab", role: "tab", "aria-selected": state.tab === name, onclick: () => { state.tab = name; renderDetail(); } }, name[0].toUpperCase() + name.slice(1))));
@@ -311,6 +312,31 @@ function renderDetail() {
     element("div", { class: "detail-heading" }, element("div", {}, badge(incident.status), element("h2", {}, "Order service incident"), element("p", { class: "mono" }, incident.id), element("p", { class: "muted-text" }, `Detected ${when(incident.created_at)}${incident.resolved_at ? ` · Resolved ${when(incident.resolved_at)}` : ""}`)), button("Export trace", exportTrace)),
     tabs, element("div", { class: "tab-content", role: "tabpanel" }, renderers[state.tab]()));
 }
+function changeExecution(paused) {
+  const control = state.overview?.controls;
+  const reason = $("control-reason").value.trim();
+  if (!control || reason.length < 8) { notify("Enter a reason of at least eight characters.", "error"); return; }
+  const revision = control.revision;
+  confirmAction(paused ? "Pause new recovery actions?" : "Resume recovery actions?",
+    "This control affects new remediation starts. In-flight actions finish verification; detection and ticket delivery continue. Resuming does not approve a plan.",
+    paused ? "Pause execution" : "Resume execution",
+    () => post("/api/controls/execution", {paused, expected_revision: revision, reason}),
+    () => { state.previewKey = null; $("control-reason").value = ""; notify(paused ? "New recovery execution paused." : "Execution resumed. Each plan still needs separate approval."); });
+}
+$("pause-execution").addEventListener("click", () => changeExecution(true));
+$("resume-execution").addEventListener("click", () => changeExecution(false));
+function renderExecutionControls() {
+  const control = state.overview?.controls;
+  $("execution-controls").hidden = !state.token || !control;
+  if (!control) return;
+  $("execution-state").textContent = !control.deployment_allows_execution ? "Execution disabled by deployment" : control.paused ? "Recovery execution paused" : "Recovery execution available";
+  $("execution-hint").textContent = `${control.reason}. New actions only; detection and ticket delivery continue.`;
+  $("pause-execution").hidden = control.paused;
+  $("pause-execution").disabled = state.busy || !control.deployment_allows_execution;
+  $("resume-execution").hidden = !control.paused || operator();
+  $("resume-execution").disabled = state.busy || !control.deployment_allows_execution;
+  $("control-reason").disabled = state.busy || !control.deployment_allows_execution;
+}
 function render() {
   $("role").textContent = state.session ? state.session.role === "operator" ? "Operator" : "Approver" : state.busy ? "Connecting" : "Disconnected";
   $("role").className = `badge ${state.session ? "good" : "muted"}`;
@@ -318,17 +344,17 @@ function render() {
   $("access-token").hidden = !!state.token;
   $("access-token").disabled = state.busy; $("connect").disabled = state.busy;
   $("disconnect").disabled = state.busy; $("refresh").disabled = !state.token || state.busy;
-  $("scenario").disabled = !operator() || state.busy || state.session?.itsm_mode !== "mock";
+  $("scenario").disabled = !state.overview?.controls?.demo_controls_enabled || !operator() || state.busy || state.session?.itsm_mode !== "mock";
   const openIncident = state.overview && state.overview.counters.nexus_incidents_total > state.overview.counters.nexus_recoveries_verified_total;
   const deliveryWaiting = state.overview && Object.values(state.overview.delivery).some((count) => count > 0);
-  $("inject").disabled = !operator() || state.busy || state.session?.itsm_mode !== "mock" || !state.overview?.healthy || openIncident || deliveryWaiting;
-  $("demo-hint").textContent = !state.token ? "Connect with operator access to start a controlled demo." : !operator() ? "Approver access can review and authorize plans; operator access starts demos." : state.session.itsm_mode !== "mock" ? "Fault injection is disabled outside local mock ITSM mode." : openIncident ? "Finish the current incident before starting another demo." : deliveryWaiting ? "Finish pending delivery and review jobs before another demo." : !state.overview?.healthy ? "Both services must be healthy before a new demo." : "Inject one controlled failure, then recover it through the approval flow.";
+  $("inject").disabled = !state.overview?.controls?.demo_controls_enabled || !operator() || state.busy || state.session?.itsm_mode !== "mock" || !state.overview?.healthy || openIncident || deliveryWaiting;
+  $("demo-hint").textContent = !state.token ? "Connect with operator access to start a controlled demo." : !operator() ? "Approver access can review and authorize plans; operator access starts demos." : !state.overview?.controls?.demo_controls_enabled ? "Fault injection is disabled by deployment configuration." : state.session.itsm_mode !== "mock" ? "Fault injection is disabled outside local mock ITSM mode." : openIncident ? "Finish the current incident before starting another demo." : deliveryWaiting ? "Finish pending delivery and review jobs before another demo." : !state.overview?.healthy ? "Both services must be healthy before a new demo." : "Inject one controlled failure, then recover it through the approval flow.";
   $("updated").textContent = state.updated ? `Last refreshed ${state.updated.toLocaleTimeString()} · Read-only live view` : state.token ? "Loading live state…" : "Live data requires console access.";
   $("footer-mode").textContent = state.session ? `v${state.session.version} · ${state.session.itsm_mode === "mock" ? "Mock ITSM" : "Sandbox adapter"}` : "No credentials stored in the browser";
-  renderMetrics(); renderList(); renderDetail();
+  renderMetrics(); renderExecutionControls(); renderList(); renderDetail();
 }
 fetch("/health", { cache: "no-store", credentials: "omit" }).then((response) => response.json()).then((data) => {
-  $("environment").textContent = `Local lab · ${data.itsm_mode === "mock" ? "Mock ITSM" : "Sandbox adapter"} · v${data.version}`;
+  $("environment").textContent = `${data.mode === "local-staging" ? "Local staging" : "Local lab"} · ${data.itsm_mode === "mock" ? "Mock ITSM" : "Sandbox adapter"} · v${data.version}`;
 }).catch(() => { $("environment").textContent = "Backend unavailable"; });
 setInterval(() => { if ($("auto-refresh").checked) refresh(); }, 5000);
 render();
