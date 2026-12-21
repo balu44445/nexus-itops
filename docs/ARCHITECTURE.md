@@ -147,7 +147,7 @@ visibility/race limits; this is not an exactly-once distributed transaction.
 
 GENESIS is the user's prior workflow-verification POC. NEXUS addresses operational diagnosis,
 authorization, execution, and recovery evidence. No GENESIS code is available in this repository and
-no integration is claimed. NEXUS now exports `nexus.trace.v1` and includes its own offline workflow
+no integration is claimed. NEXUS exports versioned traces and includes its own offline workflow
 consistency checker for prior valid approval and verified resolution. The schema can be adapted to
 GENESIS once its actual interface is supplied. The current checker does not run GENESIS, perform
 formal model checking, or provide tamper-proof evidence. See `TRACES.md` for the contract.

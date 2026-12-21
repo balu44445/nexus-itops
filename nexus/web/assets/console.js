@@ -1,5 +1,6 @@
 const $ = (id) => document.getElementById(id);
 const state = {
+  authMode: "local", authReady: false,
   token: "", session: null, overview: null, incidents: [], selectedId: null,
   incident: null, jobs: [], audit: [], verification: null, tab: "evidence",
   busy: false, epoch: 0, refreshing: null, previewKey: null, reconciliation: null,
@@ -47,8 +48,11 @@ function notify(message, kind = "info") {
   $("message").textContent = message;
 }
 async function api(path, options = {}, explicitToken = state.token) {
-  const headers = { "X-Nexus-Token": explicitToken, ...(options.body ? { "Content-Type": "application/json" } : {}) };
-  const response = await fetch(path, { ...options, headers, cache: "no-store", credentials: "omit", signal: AbortSignal.timeout(20000) });
+  const headers = { ...(options.body ? { "Content-Type": "application/json" } : {}) };
+  if (state.authMode === "oidc") {
+    if (options.method && options.method !== "GET") headers["X-Nexus-CSRF"] = state.session?.csrf_token || "";
+  } else headers["X-Nexus-Token"] = explicitToken;
+  const response = await fetch(path, { ...options, headers, cache: "no-store", credentials: state.authMode === "oidc" ? "same-origin" : "omit", signal: AbortSignal.timeout(20000) });
   const data = await response.json();
   if (!response.ok) {
     const detail = typeof data.detail === "string" ? data.detail : "The request was not accepted. Refresh and review the current state.";
@@ -154,7 +158,15 @@ $("access-form").addEventListener("submit", async (event) => {
   } catch (error) { notify(error.message, "error"); }
   finally { state.busy = false; render(); await refreshAfterCurrent(); }
 });
-$("disconnect").addEventListener("click", () => disconnect());
+$("disconnect").addEventListener("click", async () => {
+  if (state.authMode === "oidc") {
+    try {
+      const response = await fetch("/auth/logout", { method: "POST", credentials: "same-origin", headers: { "X-Nexus-CSRF": state.session.csrf_token }, cache: "no-store" });
+      if (!response.ok) throw new Error("Sign-out failed. Try again.");
+    } catch (error) { notify(error.message, "error"); return; }
+  }
+  disconnect();
+});
 $("refresh").addEventListener("click", refreshAfterCurrent);
 $("older").addEventListener("click", () => { state.limit = Math.min(state.limit + 25, 250); refreshAfterCurrent(); });
 $("inject").addEventListener("click", () => {
@@ -341,8 +353,12 @@ function render() {
   $("role").textContent = state.session ? state.session.role === "operator" ? "Operator" : "Approver" : state.busy ? "Connecting" : "Disconnected";
   $("role").className = `badge ${state.session ? "good" : "muted"}`;
   $("connect").hidden = !!state.token; $("disconnect").hidden = !state.token;
-  $("access-token").hidden = !!state.token;
-  $("access-token").disabled = state.busy; $("connect").disabled = state.busy;
+  $("sso-login").hidden = state.authMode !== "oidc" || !!state.token;
+  $("access-form").hidden = state.authMode === "oidc" && !state.token;
+  $("connect").hidden = state.authMode === "oidc" || !!state.token;
+  $("access-token").hidden = state.authMode === "oidc" || !!state.token;
+  $("disconnect").textContent = state.authMode === "oidc" ? "Sign out of NEXUS" : "Disconnect";
+  $("access-token").disabled = state.busy; $("connect").disabled = state.busy || !state.authReady;
   $("disconnect").disabled = state.busy; $("refresh").disabled = !state.token || state.busy;
   $("scenario").disabled = !state.overview?.controls?.demo_controls_enabled || !operator() || state.busy || state.session?.itsm_mode !== "mock";
   const openIncident = state.overview && state.overview.counters.nexus_incidents_total > state.overview.counters.nexus_recoveries_verified_total;
@@ -350,7 +366,7 @@ function render() {
   $("inject").disabled = !state.overview?.controls?.demo_controls_enabled || !operator() || state.busy || state.session?.itsm_mode !== "mock" || !state.overview?.healthy || openIncident || deliveryWaiting;
   $("demo-hint").textContent = !state.token ? "Connect with operator access to start a controlled demo." : !operator() ? "Approver access can review and authorize plans; operator access starts demos." : !state.overview?.controls?.demo_controls_enabled ? "Fault injection is disabled by deployment configuration." : state.session.itsm_mode !== "mock" ? "Fault injection is disabled outside local mock ITSM mode." : openIncident ? "Finish the current incident before starting another demo." : deliveryWaiting ? "Finish pending delivery and review jobs before another demo." : !state.overview?.healthy ? "Both services must be healthy before a new demo." : "Inject one controlled failure, then recover it through the approval flow.";
   $("updated").textContent = state.updated ? `Last refreshed ${state.updated.toLocaleTimeString()} · Read-only live view` : state.token ? "Loading live state…" : "Live data requires console access.";
-  $("footer-mode").textContent = state.session ? `v${state.session.version} · ${state.session.itsm_mode === "mock" ? "Mock ITSM" : "Sandbox adapter"}` : "No credentials stored in the browser";
+  $("footer-mode").textContent = state.session ? `v${state.session.version} · ${state.session.itsm_mode === "mock" ? "Mock ITSM" : "Sandbox adapter"}` : state.authMode === "oidc" ? "Short-lived HttpOnly session cookie" : "No credentials stored in the browser";
   renderMetrics(); renderExecutionControls(); renderList(); renderDetail();
 }
 fetch("/health", { cache: "no-store", credentials: "omit" }).then((response) => response.json()).then((data) => {
@@ -358,3 +374,21 @@ fetch("/health", { cache: "no-store", credentials: "omit" }).then((response) => 
 }).catch(() => { $("environment").textContent = "Backend unavailable"; });
 setInterval(() => { if ($("auto-refresh").checked) refresh(); }, 5000);
 render();
+async function initializeAuth() {
+  try {
+    const response = await fetch("/auth/config", { cache: "no-store", credentials: "same-origin" });
+    if (!response.ok) throw new Error("Could not load sign-in configuration.");
+    const config = await response.json();
+    if (!["local", "oidc"].includes(config.mode)) throw new Error("Unsupported sign-in configuration.");
+    state.authMode = config.mode; state.authReady = true;
+    if (config.mode === "oidc") {
+      $("access-hint").textContent = "Sign in with your assigned operator or approver account. Sessions expire after a short interval; use separate accounts for approval and execution.";
+      try {
+        state.session = await api("/api/session"); state.token = "session";
+        await refresh();
+      } catch (error) { if (error.status !== 401) throw error; }
+    }
+    render();
+  } catch (error) { notify(error.message, "error"); }
+}
+initializeAuth();

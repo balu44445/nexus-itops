@@ -16,3 +16,9 @@ starlette==1.10.0
 typing-inspection==0.4.5
 typing_extensions==4.16.0
 uvicorn==0.56.0
+Authlib==1.9.12
+joserfc==1.8.0
+itsdangerous==2.2.0
+cryptography==46.0.7
+cffi==2.0.0
+pycparser==3.0

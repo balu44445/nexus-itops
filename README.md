@@ -1,5 +1,8 @@
 # NEXUS
 
+**v0.10 staging increment:** [OIDC browser sign-in and the disposable Keycloak check](docs/SSO.md).
+See [SSO validation status](docs/VALIDATION_SSO.md) before relying on this branch.
+
 [![tests](https://github.com/balu44445/nexus-itops/actions/workflows/tests.yml/badge.svg)](https://github.com/balu44445/nexus-itops/actions/workflows/tests.yml)
 
 [Public repository](https://github.com/balu44445/nexus-itops) · [CI runs](https://github.com/balu44445/nexus-itops/actions)
@@ -13,7 +16,7 @@ access. It complements GENESIS workflow verification by demonstrating operationa
 
 **Version 0.9 adds local staging controls:** deployment-disabled execution and fault injection,
 a durable pause/resume control, stale-command protection, and worker readiness. This begins the
-production-hardening phase; enterprise identity, real target adapters, and deployment remain future
+production-hardening phase; real target adapters and deployment remain future
 work. Start with the [staging guide and production roadmap](docs/PRODUCTION_READINESS.md).
 
 **Two working scenarios:** synthetic order-service memory pressure and a controlled inventory
@@ -277,7 +280,8 @@ The two allowed actions are `restore_demo_memory` on `demo-orders` and
 
 ## Export and check workflow evidence
 
-The trace endpoint returns `nexus.trace.v1` with the incident and ordered events. To check a current
+The trace endpoint returns `nexus.trace.v2` for current approval flows (historical v1 remains
+readable), with the incident and ordered events. To check a current
 demo report offline:
 
 ```sh

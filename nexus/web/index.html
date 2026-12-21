@@ -16,7 +16,8 @@
     </header>
     <div class="page-heading"><div><p class="eyebrow">CONTROLLED RECOVERY</p><h1>Operations console</h1><p class="subtitle">Follow the evidence. Approve the plan. Verify the recovery.</p></div><a class="text-link" href="/docs" target="_blank" rel="noopener noreferrer">API explorer</a></div>
     <section class="access-panel" aria-labelledby="access-title">
-      <div><h2 id="access-title">Console access <span id="role" class="badge muted">Disconnected</span></h2><p class="muted-text">Use an operator or approver token from your local <code>.env</code>. Access stays in this tab; refresh clears it.</p></div>
+      <div><h2 id="access-title">Console access <span id="role" class="badge muted">Disconnected</span></h2><p id="access-hint" class="muted-text">Use an operator or approver token from your local <code>.env</code>. Access stays in this tab; refresh clears it.</p></div>
+      <a id="sso-login" class="button primary" href="/auth/login" hidden>Sign in with SSO</a>
       <form id="access-form" autocomplete="off"><label class="sr-only" for="access-token">Access token</label><input id="access-token" type="password" autocomplete="off" placeholder="Enter access token" required spellcheck="false"><button id="connect" class="button primary" type="submit">Connect</button><button id="disconnect" class="button secondary" type="button" hidden>Disconnect</button></form>
     </section>
     <div id="message" class="message" role="status" aria-live="polite">Connect to view live service health and incident history.</div>

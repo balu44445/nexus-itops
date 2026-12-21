@@ -2,7 +2,7 @@
 
 import sqlite3
 
-CURRENT_VERSION = 3
+CURRENT_VERSION = 4
 
 
 class SchemaError(RuntimeError):
@@ -26,6 +26,17 @@ TABLE_COLUMNS = {
         "error",
     ),
 }
+LEGACY_TABLES = set(TABLE_COLUMNS)
+TABLE_COLUMNS["auth_sessions"] = (
+    "id",
+    "issuer",
+    "subject",
+    "role",
+    "binding",
+    "csrf",
+    "expires_at",
+    "created_at",
+)
 
 # Version 1 adopts the schema used by the unversioned v0.1–v0.5 releases. Existing
 # incidents/events are never rewritten and missing historical jobs are not invented.
@@ -49,6 +60,14 @@ MIGRATIONS = {
     # Control state lives in audit. Advance the contract so older binaries that ignore
     # execution pauses refuse this database rather than silently bypassing the gate.
     3: (),
+    # Older binaries must refuse identity-bound sessions and approval records.
+    4: (
+        "CREATE TABLE auth_sessions (id TEXT PRIMARY KEY, issuer TEXT NOT NULL, "
+        "subject TEXT NOT NULL, role TEXT NOT NULL CHECK(role IN ('operator','approver')), "
+        "binding TEXT NOT NULL, csrf TEXT NOT NULL, expires_at INTEGER NOT NULL, "
+        "created_at TEXT NOT NULL)",
+        "CREATE INDEX auth_session_expiry ON auth_sessions(expires_at)",
+    ),
 }
 
 
@@ -59,10 +78,9 @@ def validate_layout(db: sqlite3.Connection, version: int):
         if not row[0].startswith("sqlite_")
     }
     # The earliest unversioned releases did not have a delivery queue.
-    legacy_layouts = (set(), {"incidents", "audit"}, set(TABLE_COLUMNS))
-    if (version == 0 and tables not in legacy_layouts) or (
-        version > 0 and tables != set(TABLE_COLUMNS)
-    ):
+    legacy_layouts = (set(), {"incidents", "audit"}, LEGACY_TABLES)
+    expected = set(TABLE_COLUMNS) if version >= 4 else LEGACY_TABLES
+    if (version == 0 and tables not in legacy_layouts) or (version > 0 and tables != expected):
         raise SchemaError("Unrecognized database layout; leave the file unchanged and review it")
     for table in tables:
         # Table names come only from the fixed allowlist above.
@@ -75,7 +93,7 @@ def validate_layout(db: sqlite3.Connection, version: int):
             nullable.update({"result", "error"})
         for field in fields:
             column = field[1]
-            expected_type = "INTEGER" if column in {"seq", "attempts"} else "TEXT"
+            expected_type = "INTEGER" if column in {"seq", "attempts", "expires_at"} else "TEXT"
             expected_key = 1 if column == ("seq" if table == "audit" else "id") else 0
             if (
                 field[2].upper() != expected_type

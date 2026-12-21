@@ -175,6 +175,7 @@ class Approval(BaseModel):
     actor: str
     plan_id: str
     approved_at: str = Field(default_factory=now)
+    auth_binding: str | None = Field(default=None, pattern=r"^[a-f0-9]{64}$")
 
 
 class Incident(BaseModel):

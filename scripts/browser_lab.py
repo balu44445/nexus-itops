@@ -32,7 +32,7 @@ class BrowserLab:
 
 
 @contextmanager
-def browser_lab(directory: Path):
+def browser_lab(directory: Path, identity_environment=None, nexus_port=None):
     directory.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory(prefix="nexus-browser-lab-", dir="/tmp") as temporary:
         env = {
@@ -61,8 +61,10 @@ def browser_lab(directory: Path):
         with ExitStack() as sockets:
             for name in ["NEXUS_PORT", "DEMO_PORT", "INVENTORY_PORT"]:
                 sock = sockets.enter_context(socket.socket())
-                sock.bind(("127.0.0.1", 0))
+                sock.bind(("127.0.0.1", nexus_port if name == "NEXUS_PORT" and nexus_port else 0))
                 env[name] = str(sock.getsockname()[1])
+        if identity_environment:
+            env.update(identity_environment)
         origin = "http://127.0.0.1:" + env["NEXUS_PORT"]
         with (directory / "services.log").open("w") as log:
             process = subprocess.Popen(

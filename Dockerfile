@@ -9,4 +9,4 @@ RUN pip install --no-cache-dir -r requirements.txt \
 COPY --chown=nexus:nexus nexus/ nexus/
 COPY --chown=nexus:nexus demo_service/ demo_service/
 USER nexus
-CMD ["python", "-m", "uvicorn", "nexus.app:app", "--host", "0.0.0.0", "--port", "8000"]
+CMD ["python", "-m", "uvicorn", "nexus.app:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
