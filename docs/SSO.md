@@ -92,6 +92,8 @@ host with untrusted services. This exception must remain disabled for a shared s
   global audit events. Session storage is capped at 1,000 live rows, with expired rows purged on
   login. Successful login rotates the existing local session. Logout revokes that session only;
   it does **not** log out of the provider or other devices. A fresh login prompts for credentials.
+  Keycloak may show the previous account on that screen; use its restart-login control to choose
+  another account. Reload the console after changing an account in another tab.
 - Audit actors are canonical issuer/subject pairs, independent of display names and current roles.
   A person who changes roles cannot execute their own approval. Changing issuer, client, role map,
   public origin, or lifetime invalidates sessions and requires renewed approval. Rotating the

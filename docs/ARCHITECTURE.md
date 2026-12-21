@@ -1,5 +1,13 @@
 # Architecture
 
+In v0.10 staging OIDC mode, Authlib exchanges the authorization code with PKCE and verifies the
+provider ID token. NEXUS maps one signed application role to a stable issuer/subject actor and
+stores a short-lived session in SQLite. An opaque HttpOnly cookie plus a same-origin CSRF nonce
+authenticates browser mutations. The policy gate receives the verified actor/role, and approvals
+carry the identity-policy binding. Local mode retains its separate fixture credentials. See
+[the SSO architecture and operational limits](SSO.md); provider tokens never become application
+sessions, browser storage, or audit records.
+
 ```mermaid
 flowchart LR
     C[Local browser console] -->|authenticated API| G

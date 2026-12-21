@@ -1,5 +1,10 @@
 # Staging controls and the path to production
 
+The v0.10 increment adds [OIDC browser sign-in](SSO.md), short-lived sessions, identity-bound
+approvals, and schema 4. The local-token staging walkthrough below remains available. Its v0.9
+schema and identity descriptions are historical context; see [SSO validation](VALIDATION_SSO.md)
+for the current branch's observed results. Production targets and deployment remain unimplemented.
+
 Version 0.9 is the first hardening increment for a **local staging pilot with demo targets**.
 It does not authorize or implement production targets, remote shell commands, public ingress,
 enterprise identity, or distributed workers. The controller still accepts fixed local demo origins.
