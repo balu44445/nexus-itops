@@ -17,6 +17,13 @@ from scripts.browser_lab import browser_lab
 from scripts.compose_smoke import clean_environment, execute, preflight, require
 
 KEYCLOAK_IMAGE = "quay.io/keycloak/keycloak:26.8.3"
+STAGE = "prerequisites"
+
+
+def checkpoint(value):
+    global STAGE
+    STAGE = value
+    print(json.dumps({"stage": value}), flush=True)
 
 
 def realm(origin, client_secret, passwords):
@@ -183,12 +190,21 @@ def run():
             page.on("pageerror", lambda error: errors.append(type(error).__name__))
 
             def sign_in(role):
+                checkpoint("navigate_sign_in_" + role)
                 page.goto(lab.origin + "/console")
                 page.get_by_role("link", name="Sign in with SSO").click()
+                checkpoint("provider_form_" + role)
+                page.locator("#kc-login").wait_for()
+                # Keycloak can show the prior account on reauthentication. Its own
+                # restart-login link permits choosing another account without IdP logout.
+                if page.locator("#reset-login").is_visible():
+                    page.locator("#reset-login").click()
                 page.locator("#username").fill(role)
                 page.locator("#password").fill(passwords[role])
+                checkpoint("submit_sign_in_" + role)
                 page.locator("#kc-login").click()
                 page.wait_for_url(lab.origin + "/console")
+                checkpoint("session_role_" + role)
                 expect(page.locator("#role")).to_have_text(role.capitalize())
 
             def session_headers():
@@ -204,12 +220,14 @@ def run():
                 return response.json()
 
             def sign_out():
+                checkpoint("local_sign_out")
                 page.get_by_role("button", name="Sign out of NEXUS").click()
                 expect(page.locator("#role")).to_have_text("Disconnected")
                 require(context.request.get(origin + "/api/session").status == 401, "LogoutFailed")
 
             try:
                 sign_in("operator")
+                checkpoint("detect_incident")
                 post("/api/demo/incidents", {"scenario": "memory-pressure"})
                 deadline = time.monotonic() + 15
                 item = None
@@ -230,6 +248,7 @@ def run():
                 post(path + "/remediate", command, expected=403)
                 sign_out()
                 sign_in("operator")
+                checkpoint("execute_approved_recovery")
                 post(path + "/remediate", {**command, "dry_run": True})
                 post(path + "/remediate", command)
                 require(
@@ -275,7 +294,9 @@ if __name__ == "__main__":
         result = run()
     except Exception as exc:
         # Never print provider responses, query strings, or Playwright input diagnostics.
-        print(json.dumps({"status": "failed_or_blocked", "error": type(exc).__name__}))
+        print(
+            json.dumps({"status": "failed_or_blocked", "stage": STAGE, "error": type(exc).__name__})
+        )
         raise SystemExit(1) from None
     (ROOT / "reports").mkdir(exist_ok=True)
     (ROOT / "reports/sso-smoke.json").write_text(json.dumps(result, indent=2) + "\n")
