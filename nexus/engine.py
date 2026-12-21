@@ -55,8 +55,11 @@ class Engine:
             "profile": self.settings.profile,
         }
 
-    def set_execution_control(self, body, actor):
-        if not body.paused and actor != "local-approver":
+    def set_execution_control(self, body, actor, role=None):
+        # Internal legacy callers may omit the role only in local mode.
+        if role is None and self.settings.auth_mode == "local":
+            role = actor.removeprefix("local-") if actor.startswith("local-") else None
+        if not body.paused and role != "approver":
             self.store.event(None, actor, "authorization_denied", {"required": "local-approver"})
             raise PolicyError("Only an approver can resume execution", 403)
         if not body.paused and not self.settings.execution_enabled:
@@ -410,13 +413,15 @@ class Engine:
             if incident.status not in {"awaiting_approval", "approved", "failed"}:
                 self.deny(incident, actor, "Incident cannot be approved in its current state")
             await self.preflight(incident, actor)
-            incident.approval = Approval(actor=actor, plan_id=plan_id)
+            binding = self.settings.oidc.policy_binding if self.settings.oidc else None
+            incident.approval = Approval(actor=actor, plan_id=plan_id, auth_binding=binding)
             incident.status = "approved"
             self.store.save(
                 incident,
                 actor,
                 "plan_approved",
                 {
+                    "actor_role": "approver",
                     "plan_id": plan_id,
                     "plan": incident.plan.model_dump(),
                     "approval": incident.approval.model_dump(),
@@ -444,6 +449,9 @@ class Engine:
             approval = incident.approval
             if incident.status != "approved" or not approval or approval.plan_id != plan_id:
                 self.deny(incident, actor, "A separate approver must approve this exact plan")
+            binding = self.settings.oidc.policy_binding if self.settings.oidc else None
+            if approval.auth_binding != binding:
+                self.deny(incident, actor, "Identity policy changed; request approval again")
             age = (datetime.now(UTC) - datetime.fromisoformat(approval.approved_at)).total_seconds()
             if age < 0 or age > self.settings.approval_ttl_seconds:
                 self.deny(incident, actor, "Approval expired; request approval again")
@@ -460,12 +468,14 @@ class Engine:
                 actor,
                 "remediation_started",
                 {
+                    "actor_role": "operator",
                     "action": action,
                     "plan": incident.plan.model_dump(),
                     "approval": approval.model_dump(),
                     "policy": {
                         "approval_ttl_seconds": self.settings.approval_ttl_seconds,
                         "verification_samples": self.settings.verification_samples,
+                        "auth_binding": binding,
                     },
                 },
             )

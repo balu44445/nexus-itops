@@ -1,0 +1,12 @@
+{
+  "date": "2026-12-21",
+  "source_commit": "720fc44ab849322de10b2cf9d8007c721fff4eb2",
+  "python": "3.13.11",
+  "platform": "macOS-26.5.2-arm64-arm-64bit-Mach-O",
+  "tests": {"passed": 301, "failed": 0, "errors": 0, "skipped": 0, "warnings": 2},
+  "console_seconds": 10.67,
+  "lint": "passed",
+  "format": "passed",
+  "scope": "Authlib client with protocol fixtures; no real local Keycloak or production targets",
+  "earlier_attempts": "Interrupted by ENOSPC / SQLite disk I/O errors; not counted as passes"
+}

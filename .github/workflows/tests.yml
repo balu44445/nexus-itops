@@ -91,3 +91,39 @@ jobs:
           name: nexus-containers-${{ matrix.scenario }}
           path: reports/
           retention-days: 1
+  sso:
+    needs: python
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+          cache: pip
+      - run: python -m pip install -r requirements-browser.txt
+      - run: python -m playwright install --with-deps chromium
+      - name: Allow the CI Chromium binary to create its sandbox
+        run: |
+          sudo tee /etc/apparmor.d/nexus-ci-chromium > /dev/null <<'PROFILE'
+          abi <abi/4.0>,
+          include <tunables/global>
+          profile nexus-ci-chromium /home/runner/.cache/ms-playwright/chromium_headless_shell-*/chrome-headless-shell-linux64/chrome-headless-shell flags=(unconfined) {
+            userns,
+          }
+          PROFILE
+          sudo apparmor_parser -r /etc/apparmor.d/nexus-ci-chromium
+      - run: python scripts/sso_smoke.py
+      - name: Remove the temporary Chromium profile
+        if: ${{ always() }}
+        run: |
+          if [ -f /etc/apparmor.d/nexus-ci-chromium ]; then
+            sudo apparmor_parser -R /etc/apparmor.d/nexus-ci-chromium
+            sudo rm /etc/apparmor.d/nexus-ci-chromium
+          fi
+      - uses: actions/upload-artifact@v4
+        if: ${{ always() && vars.NEXUS_UPLOAD_ARTIFACTS == 'true' }}
+        with:
+          name: nexus-sso-keycloak
+          path: reports/sso-smoke.json
+          retention-days: 1

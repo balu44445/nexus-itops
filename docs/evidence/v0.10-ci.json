@@ -1,0 +1,714 @@
+{
+  "reviewed_date": "2026-12-21",
+  "source": "GitHub Actions API and safe runner log summaries",
+  "runs": [
+    {
+      "databaseId": 50832004932,
+      "event": "push",
+      "headSha": "c66ba70cd43ed6a26ea706d6ca666356cdcc9082",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "python (3.11)",
+          "databaseId": 156881359126,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156881359126",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 301,
+            "warnings": 2,
+            "console_seconds": 16.09
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "scope": "disposable local staging; mock ITSM; no ordinary .env",
+              "checks": [
+                "staging_defaults_and_deployment_gate",
+                "pause_survives_real_process_restart",
+                "paused_dry_run_and_blocked_execution",
+                "detection_and_tickets_continue",
+                "stale_resume_refused",
+                "approver_resume_and_verified_recovery",
+                "final_pause_and_trace_retained_after_restart"
+              ],
+              "cleanup": "passed"
+            }
+          ]
+        },
+        {
+          "name": "python (3.13)",
+          "databaseId": 156881359546,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156881359546",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 301,
+            "warnings": 2,
+            "console_seconds": 14.79
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "scope": "disposable local staging; mock ITSM; no ordinary .env",
+              "checks": [
+                "staging_defaults_and_deployment_gate",
+                "pause_survives_real_process_restart",
+                "paused_dry_run_and_blocked_execution",
+                "detection_and_tickets_continue",
+                "stale_resume_refused",
+                "approver_resume_and_verified_recovery",
+                "final_pause_and_trace_retained_after_restart"
+              ],
+              "cleanup": "passed"
+            }
+          ]
+        },
+        {
+          "name": "containers (ticket-failure)",
+          "databaseId": 156882196860,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156882196860",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        },
+        {
+          "name": "sso",
+          "databaseId": 156882196863,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156882196863",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "provider_image": "quay.io/keycloak/keycloak:26.8.3",
+              "checks": [
+                "code_pkce_browser_sign_in",
+                "role_denials",
+                "separate_approval",
+                "dry_run",
+                "verified_recovery",
+                "trace",
+                "reload_session",
+                "no_web_storage",
+                "local_logout"
+              ],
+              "browser": "145.0.7632.6",
+              "scope": "owned loopback fixtures only"
+            }
+          ]
+        },
+        {
+          "name": "containers (reconciliation)",
+          "databaseId": 156882196871,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156882196871",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        },
+        {
+          "name": "containers (normal)",
+          "databaseId": 156882197059,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156882197059",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_2",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        },
+        {
+          "name": "browser",
+          "databaseId": 156882197119,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832004932/job/156882197119",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 10,
+            "warnings": 0,
+            "console_seconds": 97.77
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "browser_version": "145.0.7632.6",
+              "playwright_version": "1.58.0",
+              "tests": {
+                "tests": 10,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "databaseId": 50832017993,
+      "event": "pull_request",
+      "headSha": "c66ba70cd43ed6a26ea706d6ca666356cdcc9082",
+      "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993",
+      "status": "completed",
+      "conclusion": "success",
+      "jobs": [
+        {
+          "name": "python (3.11)",
+          "databaseId": 156881405464,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156881405464",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 301,
+            "warnings": 2,
+            "console_seconds": 20.61
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "scope": "disposable local staging; mock ITSM; no ordinary .env",
+              "checks": [
+                "staging_defaults_and_deployment_gate",
+                "pause_survives_real_process_restart",
+                "paused_dry_run_and_blocked_execution",
+                "detection_and_tickets_continue",
+                "stale_resume_refused",
+                "approver_resume_and_verified_recovery",
+                "final_pause_and_trace_retained_after_restart"
+              ],
+              "cleanup": "passed"
+            }
+          ]
+        },
+        {
+          "name": "python (3.13)",
+          "databaseId": 156881405904,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156881405904",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 301,
+            "warnings": 2,
+            "console_seconds": 21.64
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "scope": "disposable local staging; mock ITSM; no ordinary .env",
+              "checks": [
+                "staging_defaults_and_deployment_gate",
+                "pause_survives_real_process_restart",
+                "paused_dry_run_and_blocked_execution",
+                "detection_and_tickets_continue",
+                "stale_resume_refused",
+                "approver_resume_and_verified_recovery",
+                "final_pause_and_trace_retained_after_restart"
+              ],
+              "cleanup": "passed"
+            }
+          ]
+        },
+        {
+          "name": "sso",
+          "databaseId": 156882369418,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156882369418",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "provider_image": "quay.io/keycloak/keycloak:26.8.3",
+              "checks": [
+                "code_pkce_browser_sign_in",
+                "role_denials",
+                "separate_approval",
+                "dry_run",
+                "verified_recovery",
+                "trace",
+                "reload_session",
+                "no_web_storage",
+                "local_logout"
+              ],
+              "browser": "145.0.7632.6",
+              "scope": "owned loopback fixtures only"
+            }
+          ]
+        },
+        {
+          "name": "containers (normal)",
+          "databaseId": 156882369475,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156882369475",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_2",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        },
+        {
+          "name": "browser",
+          "databaseId": 156882369478,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156882369478",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "tests": {
+            "passed": 10,
+            "warnings": 0,
+            "console_seconds": 97.17
+          },
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "browser_version": "145.0.7632.6",
+              "playwright_version": "1.58.0",
+              "tests": {
+                "tests": 10,
+                "failures": 0,
+                "errors": 0,
+                "skipped": 0
+              }
+            }
+          ]
+        },
+        {
+          "name": "containers (ticket-failure)",
+          "databaseId": 156882369586,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156882369586",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        },
+        {
+          "name": "containers (reconciliation)",
+          "databaseId": 156882369590,
+          "conclusion": "success",
+          "url": "https://github.com/balu44445/nexus-itops/actions/runs/50832017993/job/156882369590",
+          "artifact_uploads": [
+            "skipped"
+          ],
+          "runner_summaries": [
+            {
+              "status": "passed",
+              "runtime": "passed",
+              "cleanup": "passed",
+              "checks": [
+                {
+                  "name": "configuration",
+                  "status": "passed"
+                },
+                {
+                  "name": "image_build",
+                  "status": "passed"
+                },
+                {
+                  "name": "startup",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "console_api_contract",
+                  "status": "passed"
+                },
+                {
+                  "name": "scenario_1",
+                  "status": "passed"
+                },
+                {
+                  "name": "controller_restart",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_nexus",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_demo",
+                  "status": "passed"
+                },
+                {
+                  "name": "restarted_port_inventory",
+                  "status": "passed"
+                },
+                {
+                  "name": "restart_persistence",
+                  "status": "passed"
+                },
+                {
+                  "name": "cleanup",
+                  "status": "passed"
+                }
+              ],
+              "controller_port_changed": true
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

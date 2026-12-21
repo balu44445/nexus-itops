@@ -1,4 +1,4 @@
-"""Local static operations console; no external assets, cookie auth, or persisted browser tokens."""
+"""Static console, local assets, and private response headers."""
 
 from pathlib import Path
 
@@ -17,7 +17,7 @@ def install_console(app: FastAPI):
     @app.middleware("http")
     async def private_responses(request: Request, call_next):
         response = await call_next(request)
-        if request.url.path.startswith(("/api/", "/console")):
+        if request.url.path.startswith(("/api/", "/console", "/auth/")):
             response.headers["Cache-Control"] = "no-store"
             response.headers["X-Content-Type-Options"] = "nosniff"
             response.headers["Referrer-Policy"] = "no-referrer"

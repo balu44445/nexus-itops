@@ -72,6 +72,8 @@ def test_unversioned_delivery_upgrade_preserves_uncertain_job_and_attempts(tmp_p
     assert store.claim_ticket(store.ticket_jobs()[0])
     jobs, events = store.ticket_jobs(), store.audit()
     store.db.execute("DROP INDEX audit_incident_sequence_index")
+    # Reconstruct the historical layout, which never had an identity-session table.
+    store.db.execute("DROP TABLE auth_sessions")
     store.db.execute("PRAGMA user_version=0")
     store.db.commit()
     store.close()
@@ -202,7 +204,7 @@ def test_version_two_upgrade_preserves_history_and_advances_execution_contract(t
         db.execute("PRAGMA user_version=2")
     store = Store(str(path))
     try:
-        assert store.schema_version == 3
+        assert store.schema_version == CURRENT_VERSION
         assert store.get(incident.id) == incident
         assert len(store.audit()) == 1
         assert store.execution_control()["revision"] == 0
@@ -220,3 +222,18 @@ def test_execution_control_database_is_refused_by_old_schema_contract(tmp_path, 
     with pytest.raises(SchemaError, match="newer"):
         Store(str(path))
     assert path.read_bytes() == before
+
+
+def test_identity_database_refuses_v3_controller_and_removed_version_marker(tmp_path, monkeypatch):
+    path = tmp_path / "identity.db"
+    Store(str(path)).close()
+    before = path.read_bytes()
+    with monkeypatch.context() as patch:
+        patch.setattr(migrations, "CURRENT_VERSION", 3)
+        with pytest.raises(SchemaError, match="newer"):
+            Store(str(path))
+    assert path.read_bytes() == before
+    with sqlite3.connect(path) as db:
+        db.execute("PRAGMA user_version=0")
+    with pytest.raises(SchemaError, match="Unrecognized"):
+        Store(str(path))

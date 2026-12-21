@@ -11,7 +11,9 @@ from common import ROOT, environment, local_ports
 def main():
     env = environment()
     ports = local_ports(env)
-    required = ["NEXUS_OPERATOR_TOKEN", "NEXUS_APPROVER_TOKEN", "DEMO_ADMIN_TOKEN"]
+    required = ["DEMO_ADMIN_TOKEN"]
+    if env.get("NEXUS_AUTH_MODE", "local") == "local":
+        required += ["NEXUS_OPERATOR_TOKEN", "NEXUS_APPROVER_TOKEN"]
     if not all(env.get(key) for key in required):
         raise SystemExit("Run python scripts/init_env.py first.")
     # This launcher always targets the local demo, regardless of Compose settings.
@@ -40,6 +42,7 @@ def main():
                         "127.0.0.1",
                         "--port",
                         port,
+                        "--no-access-log",
                     ],
                     cwd=ROOT,
                     env=env,

@@ -1,5 +1,13 @@
 # Architecture
 
+In v0.10 staging OIDC mode, Authlib exchanges the authorization code with PKCE and verifies the
+provider ID token. NEXUS maps one signed application role to a stable issuer/subject actor and
+stores a short-lived session in SQLite. An opaque HttpOnly cookie plus a same-origin CSRF nonce
+authenticates browser mutations. The policy gate receives the verified actor/role, and approvals
+carry the identity-policy binding. Local mode retains its separate fixture credentials. See
+[the SSO architecture and operational limits](SSO.md); provider tokens never become application
+sessions, browser storage, or audit records.
+
 ```mermaid
 flowchart LR
     C[Local browser console] -->|authenticated API| G
@@ -147,7 +155,7 @@ visibility/race limits; this is not an exactly-once distributed transaction.
 
 GENESIS is the user's prior workflow-verification POC. NEXUS addresses operational diagnosis,
 authorization, execution, and recovery evidence. No GENESIS code is available in this repository and
-no integration is claimed. NEXUS now exports `nexus.trace.v1` and includes its own offline workflow
+no integration is claimed. NEXUS exports versioned traces and includes its own offline workflow
 consistency checker for prior valid approval and verified resolution. The schema can be adapted to
 GENESIS once its actual interface is supplied. The current checker does not run GENESIS, perform
 formal model checking, or provide tamper-proof evidence. See `TRACES.md` for the contract.

@@ -1,11 +1,11 @@
 import asyncio
-import secrets
 import time
 from contextlib import AsyncExitStack, asynccontextmanager, closing, suppress
 from pathlib import Path
+from typing import Annotated
 
 import httpx
-from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.responses import JSONResponse, PlainTextResponse
 
 from nexus import __version__
@@ -14,6 +14,7 @@ from nexus.console import install_console
 from nexus.controller_lock import ControllerLock
 from nexus.demo_client import DemoClient
 from nexus.engine import Engine, PolicyError
+from nexus.identity import Identity, OAuthStateMiddleware, Principal
 from nexus.itsm import adapter_from_env
 from nexus.models import (
     ApproveRequest,
@@ -27,7 +28,9 @@ from nexus.store import Store
 from nexus.trace import check_trace, envelope
 
 
-def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAPI:
+def create_app(
+    settings: Settings | None = None, demo=None, itsm=None, oidc_transport=None
+) -> FastAPI:
     @asynccontextmanager
     async def lifespan(app):
         config = settings or Settings.from_env()
@@ -64,6 +67,7 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                     adapter,
                 )
                 app.state.engine, app.state.settings = engine, config
+                app.state.identity = Identity(config, store, oidc_transport)
                 app.state.last_monitor_success = None
                 app.state.last_delivery_success = None
 
@@ -109,30 +113,47 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
 
     app = FastAPI(title="NEXUS — Local IT Operations MVP", version=__version__, lifespan=lifespan)
     install_console(app)
+    app.add_middleware(OAuthStateMiddleware, owner=app)
 
     @app.exception_handler(PolicyError)
     async def policy_error(request: Request, exc: PolicyError):
         return JSONResponse({"detail": str(exc)}, status_code=exc.status)
 
-    async def principal(x_nexus_token: str = Header(default="")) -> str:
-        config = app.state.settings
-        if secrets.compare_digest(x_nexus_token, config.operator_token):
-            return "local-operator"
-        if secrets.compare_digest(x_nexus_token, config.approver_token):
-            return "local-approver"
-        app.state.engine.store.event(None, "anonymous", "authentication_denied")
-        raise HTTPException(401, "Invalid NEXUS token")
+    async def principal(request: Request) -> Principal:
+        return app.state.identity.authenticate(request)
 
     def require(role):
-        async def check(actor: str = Depends(principal)):
-            if actor != role:
+        async def check(who: Annotated[Principal, Depends(principal)]):
+            if who.role != role.removeprefix("local-"):
                 app.state.engine.store.event(
-                    None, actor, "authorization_denied", {"required": role}
+                    None, who.actor, "authorization_denied", {"required": role}
                 )
                 raise HTTPException(403, f"Requires {role}")
-            return actor
+            return who.actor
 
         return check
+
+    @app.get("/auth/config")
+    async def auth_config():
+        return {
+            "mode": app.state.settings.auth_mode,
+            "login": "/auth/login",
+            "logout": "/auth/logout",
+        }
+
+    @app.get("/auth/login", include_in_schema=False)
+    async def login(request: Request):
+        return await app.state.identity.login(request)
+
+    @app.get("/auth/callback", include_in_schema=False)
+    async def callback(request: Request):
+        return await app.state.identity.callback(request)
+
+    @app.post("/auth/logout", include_in_schema=False)
+    async def logout(request: Request, who: Annotated[Principal, Depends(principal)]):
+        if app.state.settings.auth_mode != "oidc":
+            raise HTTPException(404, "SSO is not enabled")
+        return app.state.identity.logout(request, who)
 
     @app.get("/health")
     async def health():
@@ -174,6 +195,12 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
             ),
             "ticket_worker": fresh(app.state.delivery_task, app.state.last_delivery_success, 10),
         }
+        if config.auth_mode == "oidc":
+            try:
+                app.state.engine.store.db.execute("SELECT id FROM auth_sessions LIMIT 1").fetchone()
+                checks["auth_sessions"] = True
+            except Exception:
+                checks["auth_sessions"] = False
         ok = all(checks.values())
         return JSONResponse(
             {"status": "ready" if ok else "not_ready", "checks": checks},
@@ -200,10 +227,10 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
         return counters + gauges
 
     @app.get("/api/session")
-    async def session(actor: str = Depends(principal)):
-        return {
-            "actor": actor,
-            "role": actor.removeprefix("local-"),
+    async def session(who: Annotated[Principal, Depends(principal)]):
+        result = {
+            "actor": who.actor,
+            "role": who.role,
             "version": __version__,
             "itsm_mode": app.state.engine.itsm.mode,
             "adapter_identity": app.state.engine.itsm.identity,
@@ -214,6 +241,9 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
                 "demo_controls_enabled": app.state.settings.demo_controls_enabled,
             },
         }
+        if who.csrf is not None:
+            result["csrf_token"] = who.csrf
+        return result
 
     @app.get("/api/controls/execution", dependencies=[Depends(principal)])
     async def execution_control():
@@ -221,9 +251,9 @@ def create_app(settings: Settings | None = None, demo=None, itsm=None) -> FastAP
 
     @app.post("/api/controls/execution")
     async def update_execution_control(
-        body: ExecutionControlRequest, actor: str = Depends(principal)
+        body: ExecutionControlRequest, who: Annotated[Principal, Depends(principal)]
     ):
-        return app.state.engine.set_execution_control(body, actor)
+        return app.state.engine.set_execution_control(body, who.actor, who.role)
 
     @app.get("/api/overview", dependencies=[Depends(principal)])
     async def overview():

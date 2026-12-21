@@ -1,5 +1,6 @@
 """Check recorded workflow consistency; this is not a tamper-proof evidence system or GENESIS."""
 
+import json
 import math
 from datetime import datetime
 
@@ -9,7 +10,9 @@ from nexus.models import Approval, Incident, Observation, Plan, verified_samples
 
 def envelope(incident: Incident, events: list[dict]) -> dict:
     return {
-        "schema": "nexus.trace.v1",
+        "schema": "nexus.trace.v2"
+        if any(e.get("detail", {}).get("actor_role") for e in events)
+        else "nexus.trace.v1",
         "version": __version__,
         "incident": incident.model_dump(),
         "events": events,
@@ -26,8 +29,32 @@ def check_trace(trace: dict) -> dict:
     def fail(code, seq=None):
         violations.append({"code": code, "seq": seq})
 
+    def role_matches(actor, role, detail, binding):
+        if trace["schema"] == "nexus.trace.v1":
+            return actor == "local-" + role and binding is None
+        if binding is None:
+            # Historical local events can coexist with newer events in one incident.
+            return actor == "local-" + role and detail.get("actor_role", role) == role
+        if detail.get("actor_role") != role:
+            return False
+        if not isinstance(actor, str) or not actor.startswith("oidc:"):
+            return False
+        try:
+            parts = json.loads(actor[5:])
+            return (
+                isinstance(parts, list)
+                and len(parts) == 2
+                and all(isinstance(s, str) and s for s in parts)
+                and actor == "oidc:" + json.dumps(parts, separators=(",", ":"))
+            )
+        except (ValueError, TypeError):
+            return False
+
     try:
-        if not isinstance(trace, dict) or trace.get("schema") != "nexus.trace.v1":
+        if not isinstance(trace, dict) or trace.get("schema") not in {
+            "nexus.trace.v1",
+            "nexus.trace.v2",
+        }:
             raise ValueError("Unsupported schema")
         incident = Incident.model_validate(trace["incident"])
         events = trace["events"]
@@ -63,7 +90,7 @@ def check_trace(trace: dict) -> dict:
                 approval = Approval.model_validate(detail["approval"])
                 if (
                     approval.actor != event.get("actor")
-                    or approval.actor != "local-approver"
+                    or not role_matches(approval.actor, "approver", detail, approval.auth_binding)
                     or approval.plan_id != plan.id
                     or detail["plan_id"] != plan.id
                 ):
@@ -94,12 +121,12 @@ def check_trace(trace: dict) -> dict:
                     raise ValueError("Invalid recorded policy")
                 if pending != (plan, approval):
                     fail("execution_without_matching_approval", seq)
-                if (
-                    event.get("actor") != "local-operator"
-                    or approval.actor == event.get("actor")
-                    or approval.actor != "local-approver"
-                ):
+                if not role_matches(
+                    event.get("actor"), "operator", detail, approval.auth_binding
+                ) or approval.actor == event.get("actor"):
                     fail("roles_not_separated", seq)
+                if approval.auth_binding != policy.get("auth_binding"):
+                    fail("approval_identity_policy_mismatch", seq)
                 age = (
                     datetime.fromisoformat(event["at"])
                     - datetime.fromisoformat(approval.approved_at)

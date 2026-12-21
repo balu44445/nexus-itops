@@ -92,6 +92,30 @@ class Store:
         with self.db:
             self._event(incident_id, actor, event, detail or {})
 
+    def issue_auth_session(self, record, actor, stamp, previous=None):
+        """Commit identity and audit together; never persist the raw cookie."""
+        with self.db:
+            self.db.execute("BEGIN IMMEDIATE")
+            self.db.execute("DELETE FROM auth_sessions WHERE expires_at<=?", (stamp,))
+            if previous:
+                self.db.execute("DELETE FROM auth_sessions WHERE id=?", (previous,))
+            if self.db.execute("SELECT count(*) FROM auth_sessions").fetchone()[0] >= 1000:
+                raise ValueError("Session capacity reached")
+            self.db.execute("INSERT INTO auth_sessions VALUES (?,?,?,?,?,?,?,?)", record)
+            self._event(None, actor, "session_started", {"role": record[3], "mode": "oidc"})
+
+    def auth_session(self, session_id, binding, stamp):
+        row = self.db.execute(
+            "SELECT * FROM auth_sessions WHERE id=? AND binding=? AND expires_at>?",
+            (session_id, binding, stamp),
+        ).fetchone()
+        return dict(row) if row else None
+
+    def revoke_auth_session(self, session_id, actor):
+        with self.db:
+            self.db.execute("DELETE FROM auth_sessions WHERE id=?", (session_id,))
+            self._event(None, actor, "session_ended", {"mode": "oidc"})
+
     def execution_control(self):
         row = self.db.execute(
             "SELECT seq,at,actor,detail FROM audit WHERE event='execution_control_changed' "
