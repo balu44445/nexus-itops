@@ -207,7 +207,7 @@ restart, and removes its owned containers/network/volume. Reports distinguish `p
 `blocked`, and `failed`; a cleanup failure cannot produce an overall pass. It does not load the normal
 `.env` or alter its lab data. See [container checks and exit codes](docs/CONTAINER_CHECKS.md).
 
-The [public CI container matrix](https://github.com/balu44445/nexus-itops/actions/runs/50085963135) passed normal recovery, ticket failure, and reconciliation
+The [public CI container matrix](https://github.com/balu44445/nexus-itops/actions/runs/50153467322) passed normal recovery, ticket failure, and reconciliation
 on separate Docker labs, including restart persistence and cleanup. The current laptop still reports
 `blocked / DockerCLIUnavailable`; the real container results come from Ubuntu CI. See
 [validation](docs/VALIDATION.md) for the tested commit and scope.

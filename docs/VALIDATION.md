@@ -35,13 +35,40 @@ The earlier nine recovery/delivery/access cases passed; the tenth used visible c
 operator, authorize and resume as approver, then preview and execute verified recovery as operator.
 Read-only API observations checked global audit actors, effective control state, and readiness.
 
-The final input styling was adjusted during the local suite; subsequent public CI runs verify the
-entire suite against the committed final assets. Local screenshots/recordings are runtime reports,
-not new published portfolio videos. The earlier v0.8 media remains historical.
+The public CI run below verified all ten cases against the final committed assets. Local
+screenshots/recordings remain runtime reports. The earlier published v0.8 media is historical.
 
 ## Public CI
 
-Remote verification for this increment is pending. Earlier v0.8 CI results do not establish v0.9 results.
+Reviewed December 20, 2026: [pull-request run 50153467322](https://github.com/balu44445/nexus-itops/actions/runs/50153467322)
+completed successfully on December 17 for source commit
+`cbbf448e6d93a5f58d842cbd0368da632dff4892`. All six jobs passed on standard Ubuntu 24.04 runners.
+The independent [branch run](https://github.com/balu44445/nexus-itops/actions/runs/50153456671)
+also passed. The [API/log-derived summary](evidence/v0.9-ci.json) retains the observed job URLs,
+timestamps, runtime versions, staging reports, and container/browser outcomes.
+
+| Job | Observed outcome |
+| --- | --- |
+| Python 3.11.18 | 266 tests passed (16.78 seconds), lint/format, all three smoke modes, restart smoke, and all seven staging checks plus cleanup passed |
+| Python 3.13.18 | Same checks passed; 266 tests completed in 13.59 seconds |
+| Browser | 10 cases passed in 107.09 seconds; Chromium 145.0.7632.6 / Playwright 1.58.0 |
+| Docker normal | Both fault scenarios, API contracts, binding checks, restart persistence, and cleanup passed |
+| Docker ticket failure | Reviewed retry/recovery, restart persistence, and cleanup passed |
+| Docker reconciliation | Existing-ticket attachment/recovery, restart persistence, and cleanup passed |
+
+Docker Engine was 28.0.4 and Compose 2.38.2. The image builds and three-service container starts
+were real. Controller readiness used `/ready`; separate API checks and retained incident/job history
+passed after restart. All three jobs observed a changed controller host port and revalidated bindings.
+No particular Python patch version inside the floating `python:3.13-slim` image is inferred from the
+host-side Python version.
+
+Each Python job ran the staging smoke independently, including its three launches and owned cleanup.
+The browser profile-removal step passed. Artifact uploads were skipped in all six jobs; the retained
+summary derives from API metadata and public job logs, not uploaded runtime reports or recordings.
+Documentation-only commits may follow the tested source commit to publish this evidence.
+
+The [draft PR](https://github.com/balu44445/nexus-itops/pull/1) remains the review boundary for this
+increment. Passing local/CI tests establish the listed controlled-lab behavior, not production readiness.
 
 ## Scope and limits
 
